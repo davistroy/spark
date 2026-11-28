@@ -19830,3 +19830,74 @@ SVD trigger fired for the sixth consecutive day — nightly-20261127 brings +82 
 | `forum_last_checked_date` | 2026-11-27 (Entry 253) EGRESS_BLOCKED day 48; ceiling t/390064 UNCHANGED | 2026-11-28 (Entry 254) EGRESS_BLOCKED day **49**; ceiling **t/390064 UNCHANGED** |
 
 _No changes were made to the running Spark system. This entry is report-and-recommend only._
+
+## Entry 255 — DGX Spark Recon (2026-11-28, weekly)
+**Date:** 2026-11-28
+**Operator:** Claude Code (spark-recon skill) — headless weekly run from ubuntu-vm (local egress; forum + HF reachable, unlike the cloud daily runs)
+**Status:** RECON — no changes made to the Spark system
+
+### WORTH WATCHING — Forum reachable again from VM (first direct read since Oct 10): GB10 unified-memory OOM → unkillable whole-box hang (t/390055, matches our 2026-08-03 outage class; `gb10guard` userspace workaround); Qwen3.8-Flash-Next 101 tok/s single-Spark on Hibana (t/389731, reopens Entry 173 close); kernel 7.0.0-1025 memory corruption (t/388215, hold reinforced); SVD nightly-20261128 landed (dev342); Arena static for our class; Qwen4-Max API-only
+
+| Check | Source | Result |
+|-------|--------|--------|
+| 1 Arena | Firestore REST (`benchmarks`, key from site JS bundle) — **LIST works: 391 docs, paginated** | **NO ACTION.** Top FP8 Qwen3.6-35B-A3B single-node vLLM: sub1779297106805 (Stojanovic, DFlash) **80.27 tok/s** UNCHANGED (updateTime 2026-11-19T18:22:37Z, recipeCopyCount 235). Trigger (>88.30) NOT FIRED. Top Qwen3.6 any runtime: Atlas NVFP4 sub1779495971526 **218.85** UNCHANGED (count 179). Poveda vLLM NVFP4 sub1782803609803 **118.91** UNCHANGED (count 144). Top overall single-node by raw tok/s is tiny LFM2.5-230M GGUF (681.8, llama.cpp) — not comparable class. Nov submissions: Qwen3.5-397B-A17B-NVFP4-V2 (1-node 23.0, 4-node 50.9), Inkling-2-Mini NVFP4 SGLang 59.9, Beam-1.0-501B-A23B 4-node 39.6, Qwen3.8-Flash-Next-hibrid48 2-node 68.1, LFM2.5/LFM3 small models. No new A3B-class FP8 contender. |
+| 2 vLLM | GitHub releases + tags API | **v0.34.0 still latest stable** (2026-11-16). New tag **v0.34.1rc0** exists (no release notes yet). No SM121/GB10/arch-guard HIGH keyword. PR #40099 (Gemma4 repetition) OPEN, `stale`, last update 2026-10-29 — still not auto-closed. Issue #41063 (DeepGEMM SM12x) OPEN, label DSv4, last update 2026-09-24. Classification: LOW. |
+| 3 SVD | GitHub releases + commits API | **nightly-20261128 landed** — `prebuilt-vllm-current` published **2026-11-28T15:56:59Z**: `vllm-0.34.1rc1.dev342+g7fa43ddd8.d20261128.cu130` (+52 commits vs dev290). FlashInfer **0.7.6** (sm120a + sm121a JIT caches shipped). 7th consecutive daily build. Latest commit `2df0f0b` (11-28) "Refresh build-time patchsets"; `78d9857` Dory-1.5 PR 69214; `ce71bac` MLA context-parallel PRs 66906/66909; `e8969e2`/`bad02a8` FlashInfer provider selection per visible GPU at runtime. New Arm C/D eval target: nightly-20261128. |
+| 4 Qwen | HF API (Qwen org, sort createdAt) + WebSearch | **No new Qwen LLM weights.** Newest official Qwen repos: Qwen-Image-2.1-Turbo (2026-10-09), Qwen3.8-Flash-Next(-FP8) (08-24). **Qwen4-Max released API-only 2026-11-16**; "smaller Qwen4 open weights soon", no date. Community A3B traffic is fine-tunes/quants of Qwen3.6-35B-A3B (MLX, GGUF, NVFP4-GGUF, `RASMUS/qwen3.6-35b-a3b-fp8-spec-predictor` 11-28, 0 downloads — unknown). Trigger NOT FIRED. |
+| 5 Forum | Discourse JSON 719 + 721 (**direct, HTTP 200**) | **13 topics above old ceiling t/390064; new ceiling t/390448.** See ACTION/INFO list below. |
+
+### Forum detail (direct read)
+
+**ACTION-relevant**
+- **t/390055 "Poor memory handling on GB10 with unified memory" (jerry59, 11-24, 7 posts).** ATS unified memory: a CUDA alloc beyond remaining system RAM freezes the whole box; driver logs `NV_ERR_NO_MEMORY` and retries instead of failing; allocations invisible to cgroups (`MemoryMax` no help); process ignores SIGKILL → hard power-off. Grant-Wishes posted **`gb10guard`** (MIT, LD_PRELOAD that checks each CUDA alloc against /proc/meminfo). **Matches our 2026-08-03 concurrency-driven outage class** and t/353752 ("zombie instead of OOM", active again 11-27). Do not deploy blind — evaluate on the eval harness first; vLLM pre-allocates at `gpu_memory_utilization`, so risk is mainly the co-resident containers (embed/gliner/bge-m3/ce-service).
+- **t/389731 "Qwen3.8-Flash-Next at 101 tok/s on one DGX Spark" (prestonlogan, 11-20, 35 posts).** Hibana engine (Cornell), dedene recipe, fast profile: **101.3 tok/s prose / 133.3 code c1, 252.9 aggregate at 4 concurrent**, image input. vs typical TensorFold NVFP4+MTP 46.6. **Reopens Entry 173 close** (which measured 19.82 tok/s with PLE SSD offload). Caveats: non-vLLM runtime, "fast profile" quality/exactness vs "exact mode" not characterized, 125B/6B-active model. INFO→candidate for a quality+throughput eval, not a drop-in.
+
+**INFO**
+- **t/388215 kernel 7.0.0-1025-nvidia memory corruption + freezes** (11-06, active 11-26); one owner holds DGX OS 7.5.0 / 6.17.0-1029; RAPIDS 105 min on 7.0.0-1024 vs 70 min on 6.17. Reinforces kernel-7.0 hold. Production 6.17.0-1021 unaffected.
+- **t/389131 CDMM ("driver") coherent-memory mode stalls weight load at ~22 MB/s; `NVreg_CoherentGPUMemoryMode=numa` fixes** (startup >48 min → 6 min, toggle reproducible). Our cold start (435 s) does not show this stall → not applicable now; note for any future driver/kernel change. Requires reboot + modprobe option — Unrecoverable-category change, do not apply casually.
+- **t/390279 Spark completely unresponsive after power on** (no fans, no lights) — same symptom as our 2026-08-03 dead-unit event; no resolution yet in thread.
+- t/390398 firmware won't update via dashboard (0x00000001 → 0x00000519); manual `fwupdmgr` path suggested — our LVFS do-not-update rule still applies.
+- t/390131 veloGB10 v0.8.0 (Velo-Fabric, DeepSeek 4.1 Flash, Inkling 2 Mini); t/390341 Ling-3.2-air NVFP4-A16 single Spark; t/390262 Raon-1-mini NVFP4; t/390315 Scriptor GLM-OCR 1.92x; t/390309 100G vs 200G TP; t/390374 Spark vs H100 RL sampling 1-4x; t/390316 Kimi K3.1 on 16x GB10; t/390250 ERNIE 5.5 Flash Preview; t/390064 DGPP 0.2.0 (carry-forward).
+- Community builders (eugr etc.): none of the flagged threads authored by tracked builders this window.
+
+### Cross-Correlated Findings
+
+1. **GB10 unified-memory OOM hang class is now well characterized [Forum t/390055 + t/353752 + our Entry 129-era outage].** Our Aug-3 outage was concurrency-driven KV pressure; t/390055 explains why it hangs the whole box instead of returning OOM. Reinforces keeping headroom margins and the healthcheck blind-spot item (Entry 173).
+2. **Qwen3.8-Flash-Next resurfaces on two sources [Forum t/389731 single-Spark 101 tok/s Hibana + Arena hibrid48 2-node 68.1 vLLM].** Runtime-dependent: vLLM paths remain slow; only Hibana fast mode beats prod. Not portable to our vLLM stack.
+3. **SVD daily cadence + vLLM v0.34.1rc0 tag [Check 2 + Check 3].** SVD dev342 already tracks the 0.34.1 RC line; v0.34.1 stable likely soon.
+
+### Triggered Alerts
+
+| Trigger | Result |
+|---------|--------|
+| `arena \| fp8 Qwen3.6 single-node > 88.30` | NOT FIRED — 80.27 unchanged |
+| `vllm_release \| SM121/SM120/Blackwell/GB10/sm_12/arch-guard` | NOT FIRED — v0.34.0 still latest; v0.34.1rc0 tag only |
+| `svd \| new prebuilt vllm version` | **FIRED** — nightly-20261128 `0.34.1rc1.dev342+g7fa43ddd8`, FlashInfer 0.7.6 |
+| `huggingface \| Qwen3.8-35B-A3B OR Qwen4 (35B OR 27B) weights` | NOT FIRED — Qwen4-Max API-only; no open weights |
+| `forum \| gemma4 structured output fix` | NOT FIRED |
+| `vllm_release \| #37754 OR FlashInfer+MTP crash` | NOT FIRED |
+
+### Overall: WORTH WATCHING
+
+No change touches our FP8 Qwen3.6 frontier. The forum is readable again from the VM and shows three items worth tracking: the GB10 OOM-hang root cause plus a userspace guard, a non-vLLM Qwen3.8-Flash-Next path at 101 tok/s, and more kernel-7.0 corruption reports. SVD shipped its 7th daily build.
+
+### Recommendations
+
+1. **[INVESTIGATE — t/390055 + `gb10guard`]** Read the gb10guard source. Decide if an LD_PRELOAD guard on the small co-resident containers (embed, gliner, bge-m3, ce-service) is worth an eval-harness test. Do not apply to production without a test window.
+2. **[WATCH — Qwen3.8-Flash-Next on Hibana, t/389731]** If a non-vLLM runtime is ever acceptable, run a quality + c1/c4 throughput eval of the Hibana fast profile vs prod. Not a drop-in.
+3. **[HOLD — kernel 7.0.x]** Keep production on 6.17.0-1021. t/388215 adds 7.0.0-1025 corruption reports.
+4. **[NOTE — CDMM/numa, t/389131]** Not needed now. Check first if weight loading ever stalls after a driver/kernel change.
+5. **[CARRY-FORWARD]** NVFP4 Arm C eval target → SVD nightly-20261128. PR #40099 still stale-open. OTA2610 physical-access window (Entry 219). qwen35 `--enforce-eager` drift decision (Entry 119) still pending. **Daily cloud recon:** forum egress has been blocked 49 days in the cloud runs; the VM can read it — consider moving the forum check to the VM cron.
+
+### Proposed SPARK_BASELINE.md changes (NOT applied — headless run, needs user confirmation)
+
+| Field | Current (Entry 254) | Proposed |
+|-------|---------------------|---------|
+| `Last recon` | 2026-11-28 (Entry 254) | 2026-11-28 (Entry 255, weekly) |
+| `arena_top_fp8_qwen35_tok_s` | 80.27 (Stojanovic, 30.6-week streak) | unchanged value; note "Entry 255: LIST restored, 391 docs" |
+| `arena_access_method` | direct-read, LIST fluctuating | LIST working 2026-11-28 (391 docs, paginated pageSize=300) |
+| `vllm_latest_observed` | v0.34.0 | v0.34.0 stable; **v0.34.1rc0 tag** observed |
+| `svd_last_checked_date` | 2026-11-28 (Entry 254) — nightly-20261127 dev290 | 2026-11-28 (Entry 255) — **nightly-20261128 `0.34.1rc1.dev342+g7fa43ddd8.d20261128.cu130`**, FlashInfer 0.7.6, 7th consecutive daily |
+| `forum_last_checked_date` | 2026-11-28 EGRESS_BLOCKED day 49, ceiling t/390064 | 2026-11-28 (Entry 255) **direct read from VM**, new ceiling **t/390448** |
+
+_No changes were made to the running Spark system. This entry is report-and-recommend only._

@@ -19901,3 +19901,48 @@ No change touches our FP8 Qwen3.6 frontier. The forum is readable again from the
 | `forum_last_checked_date` | 2026-11-28 EGRESS_BLOCKED day 49, ceiling t/390064 | 2026-11-28 (Entry 255) **direct read from VM**, new ceiling **t/390448** |
 
 _No changes were made to the running Spark system. This entry is report-and-recommend only._
+
+---
+
+## Entry 256 — DGX Spark Recon (2026-11-29)
+**Date:** 2026-11-29
+**Operator:** Claude Code (spark-recon skill) — headless cloud run
+**Status:** RECON — no changes made to the Spark system
+
+### WORTH WATCHING — SVD no new build today (1-day gap after 7 consecutive dailies); PR #40099 Gemma4 1+ day past 30-day stale auto-close, still OPEN; Arena EGRESS_BLOCKED from cloud (assumed unchanged — 30.7-week FP8 streak); Qwen4 no open weights; vLLM v0.34.0 still latest; Forum EGRESS_BLOCKED day 50
+
+| Check | Source | Result |
+|-------|--------|--------|
+| 1 Arena | Firestore REST (cloud EGRESS_BLOCKED; spark-arena.com + Firestore direct both unreachable or keyless) | **PARTIAL — EGRESS_BLOCKED.** spark-arena.com DNS ENOTFOUND from cloud; Firestore direct returns `{}` (no API key). Cannot verify Arena docs today. Last confirmed (Entry 255 VM read, 2026-11-28): Stojanovic sub1779297106805 FP8 **80.27 tok/s** UNCHANGED (updateTime 2026-11-19, count 235); Poveda sub1782803609803 NVFP4 **118.91 tok/s** UNCHANGED (count 144); Atlas sub1779495971526 NVFP4 **218.85 tok/s** UNCHANGED (count 179). **Assumed UNCHANGED — 30.7-week FP8 streak.** Trigger (>88.30) assumed NOT FIRED. |
+| 2 vLLM | GitHub releases API (public WebFetch) + PR/issue status (GitHub web) | **v0.34.0 still latest stable** (2026-11-16). No v0.34.1 stable. **PR #40099** (Gemma4 repetition, labels `bug`+`v1`+`stale`): OPEN — bot added stale label Oct 29 + 30-day auto-close window (~Nov 28); **1 day past deadline, still Open** as of Nov 29; closure imminent. **Issue #41063** (DeepGEMM SM12x tracking): OPEN, partial progress — stock vLLM now runs DSV4F on GB10; remaining gaps non-critical for production. Classification: LOW. |
+| 3 SVD | GitHub releases API (eugr/spark-vllm-docker) | **NO NEW BUILD.** `prebuilt-vllm-current` still at 2026-11-28T15:56:59Z (Entry 255 confirmed same timestamp). vLLM: 0.34.1rc1.dev342+g7fa43ddd8.d20261128.cu130. FlashInfer: 0.7.6-e5ae06b2-d20261128. First 1-day CI gap after 7 consecutive daily builds (Entries 249–255). Trigger NOT FIRED today. |
+| 4 Qwen | WebSearch (HF EGRESS_BLOCKED from cloud) | **No new open weights.** WebSearch confirms Qwen4-Max API-only since Nov 16; "smaller Qwen4 open weights coming soon" — no official date. One unverified single-source claim of Dec 20, 2026 (local-ai-zone, no corroboration). Expected Qwen4 27B open-weights tier is dense GDN — NOT a 35B-A3B MoE drop-in; would NOT fire production trigger even if released. Trigger NOT FIRED. |
+| 5 Forum | Discourse JSON 719 + 721 (EGRESS_BLOCKED; forums.developer.nvidia.com DNS ENOTFOUND) | **EGRESS_BLOCKED day 50.** WebSearch found no new DGX Spark forum content from Nov 2026. Last direct read: Entry 255 (2026-11-28, VM); ceiling t/390448 UNCHANGED. |
+
+### Cross-Correlated Findings
+
+1. **SVD daily cadence: first 1-day gap after 7 consecutive dailies [Check 3].** No nightly-20261129 as of this run. Single-day gaps have occurred before; not alarming. Expect nightly-20261129 within ~24h.
+2. **PR #40099 1+ day past 30-day stale auto-close window [Check 2].** Oct 29 + 30 days = Nov 28; still Open on Nov 29. GitHub Actions auto-close runs on a schedule — closure imminent. If closed-without-merge, Gemma4 structured output experiment requires a new upstream PR re-implementing the repetition-loop fix.
+3. **Issue #41063 partial progress is below trigger threshold [Check 2].** Stock vLLM running DSV4F on GB10 is useful ecosystem signal; the remaining DeepGEMM gaps are DSV4F-class workloads, not Qwen3.6-FP8 production.
+
+### Triggered Alerts
+
+| Trigger | Result |
+|---------|--------|
+| `arena \| fp8 Qwen3.6 single-node > 88.30` | NOT FIRED — 80.27 assumed unchanged (EGRESS_BLOCKED) |
+| `vllm_release \| SM121/SM120/Blackwell/GB10/sm_12/arch-guard` | NOT FIRED — v0.34.0 still latest stable (no v0.34.1) |
+| `svd \| new prebuilt vllm version` | NOT FIRED — nightly-20261128 still latest (1-day gap) |
+| `huggingface \| Qwen3.8-35B-A3B OR Qwen4 (35B OR 27B) weights` | NOT FIRED — Qwen4-Max API-only; no open weights confirmed |
+| `forum \| gemma4 structured output fix` | NOT FIRED — EGRESS_BLOCKED |
+| `vllm_release \| #37754 OR FlashInfer+MTP crash` | NOT FIRED |
+
+### Overall: WORTH WATCHING
+
+No new production-relevant signals today. SVD took its first gap after 7 consecutive daily builds — expected, not alarming. PR #40099 is 1 day past its auto-close deadline and still Open; closure imminent. Arena and forum both EGRESS_BLOCKED from cloud (carry-forward). Qwen4 open weights remain promised but unscheduled.
+
+### Recommendations
+
+1. **[CARRY-FORWARD]** NVFP4 Arm C eval target → SVD nightly-20261128. OTA2610 physical-access window (Entry 219). qwen35 `--enforce-eager` drift decision (Entry 119) pending. Forum egress blocked 50 days in cloud; Entry 255 VM read is the best recent data (ceiling t/390448).
+2. **[WATCH — PR #40099]** Check in next 24-48h whether #40099 auto-closed. If closed-without-merge, Gemma4 structured output experiment requires a new upstream repetition-loop fix before the full gate clears.
+3. **[WATCH — SVD daily cadence]** Expect nightly-20261129 within ~24h. If gap extends to 48h, check eugr CI for build failures.
+4. **[HOLD — kernel 7.0.x, driver 580.173.02, OTA2610]** All prior holds remain. No new information today.

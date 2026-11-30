@@ -19946,3 +19946,51 @@ No new production-relevant signals today. SVD took its first gap after 7 consecu
 2. **[WATCH — PR #40099]** Check in next 24-48h whether #40099 auto-closed. If closed-without-merge, Gemma4 structured output experiment requires a new upstream repetition-loop fix before the full gate clears.
 3. **[WATCH — SVD daily cadence]** Expect nightly-20261129 within ~24h. If gap extends to 48h, check eugr CI for build failures.
 4. **[HOLD — kernel 7.0.x, driver 580.173.02, OTA2610]** All prior holds remain. No new information today.
+
+---
+
+## Entry 257 — DGX Spark Recon (2026-11-30)
+**Date:** 2026-11-30
+**Operator:** Claude Code (spark-recon skill) — headless cloud run
+**Status:** RECON — no changes made to the Spark system
+
+### WORTH WATCHING — ⚠ SVD nightly-20261129 NEW (vLLM 0.34.1rc1.dev358, FI 0.7.6-4db63f8a; appeared after Entry 256 ran); no nightly-20261130 yet; Arena EGRESS_BLOCKED (30.8-week FP8 streak); vLLM v0.34.0 still latest stable; Qwen4 no open weights; Forum EGRESS_BLOCKED day 51
+
+| Check | Source | Result |
+|-------|--------|--------|
+| 1 Arena | Firestore REST (cloud EGRESS_BLOCKED; `{}` response again) | **PARTIAL — EGRESS_BLOCKED.** Firestore returned `{}` (no API key accepted from cloud). Last confirmed (Entry 255 VM read, 2026-11-28): Stojanovic sub1779297106805 FP8 **80.27 tok/s** (updateTime 2026-11-19, count 235); Poveda sub1782803609803 NVFP4 **118.91 tok/s** (count 144); Atlas sub1779495971526 NVFP4 **218.85 tok/s** (count 179). **Assumed UNCHANGED — 30.8-week FP8 streak.** Trigger (>88.30) assumed NOT FIRED. |
+| 2 vLLM | GitHub releases page (WebFetch); GitHub API BLOCKED (session scope) | **v0.34.0 still latest stable** (2026-11-16). No v0.34.1 official release. v0.34.0 release notes: "Big speedups on Blackwell" — SM12x/GB10 not explicitly named. v0.33.0 notes: "packed NVFP4 change lets Qwen3.8-Flash-Next-NVFP4 fit on one DGX Spark." v0.32.0: "NVFP4 KV cache on SM8x and SM12x," "XQA decode on SM12x." **PR #40099** (Gemma4 repetition, stale+bug): GitHub API blocked — status UNKNOWN (Entry 256: still Open Nov 29; now 2 days past Oct 29+30d auto-close window; likely closed). **Issue #41063** (DeepGEMM SM12x): GitHub API blocked — status UNKNOWN (Entry 256: partial progress, below trigger). Community: zbrad/vllm gb10 cu134 build at 0.34.1.dev221 (Nov 22) — unofficial, not production path. Classification: LOW (no SM121/arch-guard in official notes). |
+| 3 SVD | Docker Hub tags API + GitHub releases (WebFetch) | **⚠ NEW BUILD: nightly-20261129.** Pushed 2026-11-29T14:37:47Z (after Entry 256 ran). vLLM: **0.34.1rc1.dev358+g65ab36aad.d20261129.cu130** (up from dev342 in nightly-20261128). FlashInfer: **0.7.6-4db63f8a-d20261129** (same FI version 0.7.6, new commit hash). digest sha256:df8372b066efab7a99b92ee33b074503bb3da73a069851c9e40a042d325e4b83; same as `latest`. **9th consecutive daily build** (Entries 249–257 streak). No nightly-20261130 yet (not expected until ~14:30Z today). Trigger FIRED. |
+| 4 Qwen | WebSearch (HF EGRESS_BLOCKED from cloud) | **No new open weights.** WebSearch confirms: Qwen4-Max API-only (since Nov 16); no Qwen4 27B/smaller open weights — Alibaba gives no release date. No Qwen3.7/3.9 or new 35B-A3B MoE variants on official Qwen HF org. Trigger NOT FIRED. |
+| 5 Forum | Discourse JSON 719 (EGRESS_BLOCKED; forums.developer.nvidia.com DNS ENOTFOUND from cloud) | **EGRESS_BLOCKED day 51.** WebSearch found no new DGX Spark forum content since Entry 255 (VM read, 2026-11-28). Last direct data: ceiling t/390448 UNCHANGED. |
+
+### Cross-Correlated Findings
+
+1. **SVD nightly-20261129 delivers vLLM 0.34.1rc1.dev358 (up from dev342 in Entry 255) [Check 3].** Confirms eugr is tracking the vLLM 0.34.1 release-candidate track, now 16 commits ahead of nightly-20261128. No corresponding official 0.34.1 release on upstream GitHub. The 9-build daily streak (Entries 249–257) suggests active CI/CD cadence through end of November.
+2. **Arena EGRESS_BLOCKED + Forum EGRESS_BLOCKED (day 51) continue [Checks 1 + 5].** Both sources unreachable from cloud. No new Spark performance signals from outside sources. FP8 frontier (80.27) assumed static at 30.8 weeks.
+3. **PR #40099 likely auto-closed (now 2 days past deadline) [Check 2].** GitHub API blocked from this session, so cannot confirm. If closed-without-merge, Gemma4 structured output repetition fix is not in upstream vLLM — experiment requires a new upstream PR or local patch.
+
+### Triggered Alerts
+
+| Trigger | Result |
+|---------|--------|
+| `arena \| fp8 Qwen3.6 single-node > 88.30` | NOT FIRED — 80.27 assumed unchanged (EGRESS_BLOCKED) |
+| `vllm_release \| SM121/SM120/Blackwell/GB10/sm_12/arch-guard` | NOT FIRED — v0.34.0 still latest stable; no v0.34.1 official |
+| `svd \| new prebuilt vllm version` | **FIRED** — nightly-20261129 `0.34.1rc1.dev358+g65ab36aad.d20261129.cu130`, FlashInfer 0.7.6-4db63f8a-d20261129 |
+| `huggingface \| Qwen3.8-35B-A3B OR Qwen4 (35B OR 27B) weights` | NOT FIRED — no open weights |
+| `forum \| gemma4 structured output fix` | NOT FIRED — EGRESS_BLOCKED |
+| `vllm_release \| #37754 OR FlashInfer+MTP crash` | NOT FIRED |
+
+### Overall: WORTH WATCHING
+
+SVD nightly-20261129 appeared after Entry 256 ran, bringing vLLM 0.34.1rc1.dev358 and an updated FI 0.7.6 commit. The 9-build daily streak through November continues. No production-touching signals: FP8 arena frontier static at 80.27 (assumed, cloud-blocked), no new Qwen models, no v0.34.1 official release. PR #40099 likely auto-closed (2d past deadline; unverifiable from cloud).
+
+### Recommendations
+
+1. **[CARRY-FORWARD — NVFP4 Arm C eval]** Target SVD nightly-20261129 (vLLM 0.34.1rc1.dev358) for the NVFP4 eval. 9th consecutive daily build in the streak — stable eval target.
+2. **[WATCH — PR #40099 closure]** Verify via VM or manual GitHub check whether #40099 auto-closed. If closed-without-merge, Gemma4 structured output experiment gate clears only with a new upstream fix or local patch.
+3. **[WATCH — vLLM v0.34.1 official release]** dev358 is now 16 commits beyond the nightly-20261128 baseline. If the 0.34.1 release-candidate track consolidates to a tag, that becomes the new NVFP4 eval target.
+4. **[HOLD — kernel 7.0.x, driver 580.173.02, OTA2610]** All prior holds remain. No new information.
+5. **[NOTE — daily cloud recon]** Forum EGRESS_BLOCKED 51 consecutive days from cloud. Arena EGRESS_BLOCKED most days. GitHub API restricted to `davistroy/spark` scope (vLLM/eugr API calls must use WebFetch). Consider moving forum + Arena checks to the VM cron as the primary data path.
+
+_No changes were made to the running Spark system. This entry is report-and-recommend only._

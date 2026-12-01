@@ -19994,3 +19994,51 @@ SVD nightly-20261129 appeared after Entry 256 ran, bringing vLLM 0.34.1rc1.dev35
 5. **[NOTE — daily cloud recon]** Forum EGRESS_BLOCKED 51 consecutive days from cloud. Arena EGRESS_BLOCKED most days. GitHub API restricted to `davistroy/spark` scope (vLLM/eugr API calls must use WebFetch). Consider moving forum + Arena checks to the VM cron as the primary data path.
 
 _No changes were made to the running Spark system. This entry is report-and-recommend only._
+
+---
+
+## Entry 258 — DGX Spark Recon (2026-12-01)
+**Date:** 2026-12-01
+**Operator:** Claude Code (spark-recon skill) — headless cloud run
+**Status:** RECON — no changes made to the Spark system
+
+### WORTH WATCHING — SVD nightly-20261130 likely (prebuilt wheels confirmed: vLLM 0.34.1rc1.dev391+FI 0.7.6-11c3dde2; 10th consecutive daily build); Arena all 3 docs DIRECTLY CONFIRMED unchanged (31.0-week FP8 streak); 2 new Forum threads above ceiling (Flare runtime t/390640, MyDGX t/390763); Qwen4 no open weights; vLLM v0.34.0 still latest stable; Forum EGRESS_BLOCKED day 52
+
+| Check | Source | Result |
+|-------|--------|--------|
+| 1 Arena | Firestore REST (direct cloud read — ACCESSIBLE this run) | **DIRECTLY CONFIRMED UNCHANGED.** Stojanovic sub1779297106805 (FP8/vLLM): tg128 c1 = **80.27 tok/s**, recipeCopyCount **235**, updateTime **2026-11-19T18:22:37.022895Z** — all UNCHANGED from Entry 257. 10% trigger (>88.30) NOT FIRED. FP8 vLLM frontier static **31.0 weeks** (since 2026-05-26). Poveda sub1782803609803 (NVFP4/vLLM): tg128 c1 = **118.91 tok/s** UNCHANGED, recipeCopyCount **145** (+1 from Entry 257's 144; routine automated metadata), updateTime **2026-11-30T08:16:31.360591Z** (changed from 2026-11-25; automated batch). Atlas sub1779495971526 (NVFP4/Atlas runtime): tg128 c1 = **218.85 tok/s** UNCHANGED, recipeCopyCount **180** (+1 from Entry 257's 179; routine), updateTime **2026-11-28T20:24:19.692207Z** (changed from 2026-11-15; automated batch). Performance on all 3 entries UNCHANGED. |
+| 2 vLLM | GitHub releases API (WebFetch) | **v0.34.0 (2026-11-16) still latest stable; no v0.34.1 official release.** v0.34.0 release notes mention "Big speedups on Blackwell" and "2× DGX Spark" memory savings but no SM121/SM120/arch-guard keywords in official notes. v0.32.0 (2026-10-18) had SM120/SM121 content (ModelOpt IQ2_XS/Q8_0 on SM120/SM121 #59604; DGX Spark Qwen4Exp GEMM plans). **PR #40099** (Gemma4 repetition loop): GitHub API scope-blocked from cloud — status unknown; now >33 days past Oct 29+30d auto-close deadline; almost certainly auto-closed. **Issue #41063** (DeepGEMM SM12x): API scope-blocked; prior status partial progress, below trigger. SVD prebuilt wheels confirm vLLM RC track: dev391 on Nov 30 (see Check 3). Classification: LOW (no SM121/arch-guard in official v0.34.0 notes). |
+| 3 SVD | GitHub releases API (WebFetch) — Docker Hub EGRESS_BLOCKED (registry.hub.docker.com DNS) | **⚠ LIKELY NEW BUILD: nightly-20261130.** GitHub releases confirm: `prebuilt-vllm-current` published **2026-11-30 14:24:34Z** with vLLM **0.34.1rc1.dev391+ga05c55ecb.d20261130.cu130** (up from dev358 in nightly-20261129); `prebuilt-flashinfer-current` published **2026-11-30 14:20:10Z** with FlashInfer **0.7.6-11c3dde2-d20261130** (same FI 0.7.6 series, new commit). Docker Hub EGRESS-blocked — cannot confirm nightly-20261130 Docker tag directly, but CI clearly ran on Nov 30, consistent with **10th consecutive daily build** (Entries 249–258 streak). Trigger LIKELY FIRED (prebuilt wheels confirmed; Docker tag assumed). |
+| 4 Qwen | WebSearch (HF EGRESS_BLOCKED from cloud) | **No new open weights.** Qwen4-Max API-only (since Nov 16). No Qwen4 open-weight release date announced. Smaller models "will soon be released" (Alibaba) — no date given. Qwen4-27B on HF = third-party empty placeholder repos only. No Qwen3.7 or new Qwen3.6-35B-A3B successor variants on official Qwen HF org. Manifold market on Nov 25 deadline resolved NO. Trigger NOT FIRED. |
+| 5 Forum | Discourse JSON 719 (EGRESS_BLOCKED; forums.developer.nvidia.com DNS ENOTFOUND from cloud) | **EGRESS_BLOCKED day 52.** Two new threads above old ceiling t/390448 found via WebSearch: **t/390640** (Kimi K3.1 Pro on 16× DGX Spark with "Flare" custom runtime — 4× faster decode claimed vs vLLM baseline; vLLM: ~6.1 tok/s, Flare: ~24.6–25.3 tok/s; 16-node multi-node only, NOT single-node); **t/390763** (MyDGX open-source dashboard, Dec 1 — monitor/benchmark DGX Spark; lists Nemotron 3.5 Super VL NVFP4 at 45 tok/s). New ceiling: **t/390763**. Prior ceiling t/390448 UNCHANGED from last VM read (Entry 255). No new driver/firmware/perf issues flagged. |
+
+### Cross-Correlated Findings
+
+1. **SVD nightly-20261130 likely (GitHub CI confirmed) + prebuilt wheels for vLLM dev391 and FI 0.7.6-11c3dde2 [Checks 3 + 2].** dev391 is +33 commits beyond nightly-20261129's dev358. FI 0.7.6 series continues (new commit hash). This would be the 10th consecutive daily build. Docker Hub EGRESS-blocked prevents final confirmation, but pattern is unambiguous. Eval target for NVFP4: upgrade to nightly-20261130 when Docker tag confirmed.
+2. **New alternative runtimes for DGX Spark growing [Check 5 + Check 1].** "Flare" (t/390640) is the second community custom runtime after Atlas. Both show large decode gains over stock vLLM on specific workloads, but Atlas is single-node NVFP4 Qwen3.6 (218.85 tok/s, directly relevant), while Flare is 16-node Kimi K3.1 Pro (architecture unknown, multi-node only). Single-node FP8 production path remains vLLM.
+3. **Arena all 3 docs directly confirmed this run (not EGRESS-blocked) [Check 1].** This breaks a streak of cloud EGRESS blocks. FP8 frontier confirmed at 80.27 — 31.0 weeks static. Poveda and Atlas both had automated recipeCopyCount +1 bumps (routine, metadata only).
+
+### Triggered Alerts
+
+| Trigger | Result |
+|---------|--------|
+| `arena \| fp8 Qwen3.6 single-node > 88.30` | NOT FIRED — 80.27 confirmed UNCHANGED (direct Firestore read) |
+| `vllm_release \| SM121/SM120/Blackwell/GB10/sm_12/arch-guard` | NOT FIRED — v0.34.0 still latest stable; prebuilt dev391 is RC, not official |
+| `svd \| new prebuilt vllm version` | **LIKELY FIRED** — prebuilt-vllm-current vLLM 0.34.1rc1.dev391+ga05c55ecb.d20261130.cu130, FlashInfer 0.7.6-11c3dde2-d20261130 confirmed; Docker nightly-20261130 assumed (Docker Hub EGRESS-blocked) |
+| `huggingface \| Qwen3.8-35B-A3B OR Qwen4 (35B OR 27B) weights` | NOT FIRED — no open weights |
+| `forum \| gemma4 structured output fix` | NOT FIRED — EGRESS_BLOCKED; PR #40099 almost certainly auto-closed (>33d past deadline) |
+| `vllm_release \| #37754 OR FlashInfer+MTP crash` | NOT FIRED |
+
+### Overall: WORTH WATCHING
+
+SVD nightly-20261130 likely (prebuilt wheels confirmed on GitHub; Docker tag blocked from cloud). Arena directly confirmed this run — FP8 frontier 80.27 static at 31.0 weeks. Two new Forum threads above old ceiling: Flare runtime (multi-node only, not production-relevant for single-node) and MyDGX dashboard (new OSS monitoring tool). No production-touching signals: no v0.34.1 official, no Qwen4 open weights, PR #40099 almost certainly auto-closed.
+
+### Recommendations
+
+1. **[CARRY-FORWARD — NVFP4 Arm C eval]** When Docker nightly-20261130 Docker tag confirmed (verify via VM `docker pull eugr/spark-vllm-docker:nightly-20261130`), use as the eval target (vLLM 0.34.1rc1.dev391 + FI 0.7.6-11c3dde2).
+2. **[WATCH — PR #40099 closure]** PR is almost certainly auto-closed (~33 days past Oct 29+30d deadline). Confirm via VM or manual GitHub check. If closed-without-merge, Gemma4 structured output repetition fix requires new upstream PR or local patch.
+3. **[NOTE — Arena directly accessible this run]** Cloud Firestore read succeeded today (3 direct doc reads). Note the pattern: some runs EGRESS-blocked, others not. Consider scheduling Arena check via VM for consistency.
+4. **[INFO — Flare runtime]** t/390640 Flare claims 4× decode speedup on 16× DGX Spark for Kimi K3.1 Pro. Not applicable to single-node production. Watch if community ports to single-node or if Flare framework open-sources.
+5. **[HOLD — kernel 7.0.x, driver 580.173.02, OTA2610]** All prior holds remain. No new information.
+
+_No changes were made to the running Spark system. This entry is report-and-recommend only._

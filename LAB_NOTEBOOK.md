@@ -20042,3 +20042,52 @@ SVD nightly-20261130 likely (prebuilt wheels confirmed on GitHub; Docker tag blo
 5. **[HOLD — kernel 7.0.x, driver 580.173.02, OTA2610]** All prior holds remain. No new information.
 
 _No changes were made to the running Spark system. This entry is report-and-recommend only._
+
+---
+
+## Entry 259 — DGX Spark Recon (2026-12-02)
+**Date:** 2026-12-02
+**Operator:** Claude Code (spark-recon skill) — headless cloud run
+**Status:** RECON — no changes made to the Spark system
+
+### WORTH WATCHING — SVD nightly-20261130 still latest (1-day CI gap, day 1 after 10 consecutive daily builds); Arena all 3 docs DIRECTLY CONFIRMED unchanged (31.1-week FP8 streak); Forum EGRESS_BLOCKED day 53; Qwen4 no open weights; PR #40099 34 days past stale deadline (open but effectively stale); no new vLLM stable
+
+| Check | Source | Result |
+|-------|--------|--------|
+| 1 Arena | Firestore REST (direct cloud read — ACCESSIBLE this run) | **DIRECTLY CONFIRMED UNCHANGED.** Stojanovic sub1779297106805 (FP8/vLLM): tg128 c1 = **80.27 tok/s**, recipeCopyCount **235** UNCHANGED, updateTime **2026-11-19T18:22:37Z** UNCHANGED. 10% trigger (>88.30) NOT FIRED. FP8 vLLM frontier static **31.1 weeks** (since 2026-05-26). Poveda sub1782803609803 (NVFP4/vLLM): tg128 c1 = **118.91 tok/s** UNCHANGED, recipeCopyCount **145** UNCHANGED, updateTime **2026-11-30T08:16:31Z** UNCHANGED. Atlas sub1779495971526 (NVFP4/Atlas runtime): tg128 c1 = **218.85 tok/s** UNCHANGED, recipeCopyCount **180** UNCHANGED, updateTime **2026-11-28T20:24:19Z** UNCHANGED. LIST endpoint returned 50 docs — one metadata update on existing entry sub1772533296511 (Qwen3.5-35B-A3B-FP8, **50.75 tok/s**, updated 2026-12-01T20:14Z) — well below 80.27 baseline, not a new high-water mark. No new Atlas entries. |
+| 2 vLLM | GitHub releases API | **v0.34.0 (2026-11-16) still latest stable; no v0.34.1 official release.** No SM121/SM120/GB10/sm_12/arch-guard in v0.34.0 or v0.33.0. Last arch-guard-relevant release was v0.32.0 (SM12x content). **PR #40099** (Gemma4 repetition loop): shows Open with `stale` label added Oct 29; 34 days past stale deadline (~Nov 28 auto-close); effectively stale/pending closure — no new human activity since Jul 8. **Issue #41063** (DeepGEMM SM12x): Open, no progress since Sep 24. Classification: LOW. |
+| 3 SVD | GitHub releases API (Docker Hub EGRESS-blocked) | **nightly-20261130 STILL LATEST — no nightly-20261201.** prebuilt-vllm-current = **vLLM 0.34.1rc1.dev391+ga05c55ecb.d20261130.cu130** UNCHANGED; prebuilt-flashinfer-current = **FlashInfer 0.7.6-11c3dde2-d20261130** UNCHANGED. **Day 1 CI gap** after 10 consecutive daily builds (Entries 249–258 streak). Normal within observed patterns. No new recipes or SM121-specific changes. Trigger NOT FIRED. |
+| 4 Qwen | WebSearch | **No new open weights.** Qwen4-Max API-only (no open weights, no model names or dates from Alibaba). No Qwen3.7-35B-A3B-FP8 on official Qwen org. Nov 25 Manifold deadline resolved NO; no active December market found. No new ~30-40B MoE models from any lab this week. Trigger NOT FIRED. |
+| 5 Forum | 719.json EGRESS_BLOCKED (HTTP 000); WebSearch fallback | **EGRESS_BLOCKED day 53.** No new threads above ceiling t/390763 found via WebSearch. No new driver/firmware/perf/SM121 findings for December 2026. **Ceiling t/390763 UNCHANGED.** |
+
+### Cross-Correlated Findings
+
+1. **All performance signals static [Checks 1 + 4].** Arena FP8 frontier 80.27 static 31.1 weeks; no new Qwen models. Production steady.
+2. **SVD daily build streak broken after 10 consecutive builds [Check 3].** nightly-20261130 (Nov 30) is day 1 of CI gap. Normal pattern — observed gaps of 2–11 days frequently. Watch for nightly-20261201 or nightly-20261202.
+3. **Arena directly accessible again [Check 1].** Cloud Firestore read succeeded (3 direct doc reads + LIST). Two consecutive accessible runs (Entries 258 and 259). Pattern may be stabilizing.
+4. **PR #40099 (Gemma4 fix) 34 days past stale deadline [Check 2].** Still showing Open on GitHub — auto-close may have been skipped, or stale bot lag. Gemma4 structured output fix not in upstream; local patch path needed if required.
+
+### Triggered Alerts
+
+| Trigger | Result |
+|---------|--------|
+| `arena \| fp8 Qwen3.6 single-node > 88.30` | NOT FIRED — 80.27 confirmed UNCHANGED (direct Firestore read) |
+| `vllm_release \| SM121/SM120/Blackwell/GB10/sm_12/arch-guard` | NOT FIRED — v0.34.0 still latest stable; no arch-guard content |
+| `svd \| new prebuilt vllm version` | NOT FIRED — nightly-20261130 still latest (1-day CI gap) |
+| `huggingface \| Qwen3.8-35B-A3B OR Qwen4 (35B OR 27B) weights` | NOT FIRED — no open weights |
+| `forum \| gemma4 structured output fix` | NOT FIRED — EGRESS_BLOCKED; PR #40099 34d past deadline, still Open but stale |
+| `vllm_release \| #37754 OR FlashInfer+MTP crash` | NOT FIRED |
+
+### Overall: WORTH WATCHING
+
+SVD nightly-20261130 still latest (1-day CI gap after 10 consecutive builds — normal). Arena all 3 docs directly confirmed unchanged, FP8 frontier 31.1 weeks static. Forum EGRESS_BLOCKED day 53. No new Qwen4 open weights. PR #40099 34 days past stale deadline (effectively closed but GitHub still shows Open). No production-touching signals.
+
+### Recommendations
+
+1. **[CARRY-FORWARD — NVFP4 Arm C eval]** nightly-20261130 (vLLM 0.34.1rc1.dev391 + FI 0.7.6-11c3dde2) confirmed as eval target. Proceed with NVFP4 eval when Docker tag confirmed on VM.
+2. **[WATCH — SVD CI gap]** Day 1 of gap after 10-build streak. Normal if gap is 1–3 days; flag if extends past Dec 5.
+3. **[WATCH — PR #40099]** 34 days past stale deadline, still showing Open. Confirm via VM/manual GitHub check. If permanently stale without merge, Gemma4 fix requires new PR or local patch.
+4. **[NOTE — Arena LIST accessible]** LIST endpoint returned 50 docs this run. No new FP8 entries above 80.27 in first 50. No new Atlas entries.
+5. **[HOLD — kernel 7.0.x, driver 580.173.02, OTA2610]** All prior holds remain. No new information.
+
+_No changes were made to the running Spark system. This entry is report-and-recommend only._

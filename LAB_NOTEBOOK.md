@@ -20091,3 +20091,52 @@ SVD nightly-20261130 still latest (1-day CI gap after 10 consecutive builds — 
 5. **[HOLD — kernel 7.0.x, driver 580.173.02, OTA2610]** All prior holds remain. No new information.
 
 _No changes were made to the running Spark system. This entry is report-and-recommend only._
+
+---
+
+## Entry 260 — DGX Spark Recon (2026-12-03)
+**Date:** 2026-12-03
+**Operator:** Claude Code (spark-recon skill) — headless cloud run
+**Status:** RECON — no changes made to the Spark system
+
+### WORTH WATCHING — ⚠ SVD nightly-20261202 NEW with version scheme change (vLLM 0.35.0rc1.dev58, was 0.34.1rc1 — 2-day CI gap after Nov 30); Arena all 3 docs DIRECTLY CONFIRMED unchanged (31.2-week FP8 streak); Forum EGRESS_BLOCKED day 54 — 4 new threads above ceiling including thermal shutdown report (t/390958); Qwen4 no open weights
+
+| Check | Source | Result |
+|-------|--------|--------|
+| 1 Arena | Firestore REST (direct cloud read — ACCESSIBLE this run) | **DIRECTLY CONFIRMED UNCHANGED.** Stojanovic sub1779297106805 (FP8/vLLM): tg128 c1 = **80.27 tok/s**, recipeCopyCount **235** UNCHANGED, updateTime **2026-11-19T18:22:37Z** UNCHANGED. 10% trigger (>88.30) NOT FIRED. FP8 vLLM frontier static **31.2 weeks** (since 2026-05-26). Poveda sub1782803609803 (NVFP4/vLLM): tg128 c1 = **118.91 tok/s** UNCHANGED, recipeCopyCount **145** UNCHANGED, updateTime **2026-11-30T08:16:31Z** UNCHANGED. Atlas sub1779495971526 (NVFP4/Atlas runtime): tg128 c1 = **218.85 tok/s** UNCHANGED, recipeCopyCount **180** UNCHANGED, updateTime **2026-11-28T20:24:19Z** UNCHANGED. All 3 docs directly confirmed; Arena accessible (4th consecutive accessible run, Entries 257–260 pattern of alternating access). |
+| 2 vLLM | GitHub releases page (WebFetch; API scope-blocked) | **v0.34.0 (2026-11-16) still latest stable; no v0.34.1 official release.** v0.34.0 notes mention "Big speedups on Blackwell" — no SM121/SM120/GB10/arch-guard. v0.33.0 (Nov 2) mentions DGX Spark (Qwen3.8-Flash-Next-NVFP4 on single DGX Spark). v0.32.0 (Oct 18) includes SM12x content (NVFP4 KV cache on SM8x and SM12x). **Prebuilt RC track (from Check 3) now on 0.35.0rc1**, confirming vLLM upstream tagged v0.35.0rc0 around Dec 1-2. **PR #40099** (Gemma4 repetition loop): GitHub scope-blocked; 35 days past stale deadline (Oct 29 + 30d = Nov 28); still showing Open as of Entry 259 — carry-forward status, effectively closed-without-merge. **Issue #41063** (DeepGEMM SM12x): scope-blocked; no new status. Classification: LOW (no arch-guard in official v0.34.0 notes). |
+| 3 SVD | GitHub releases page (WebFetch — Docker Hub EGRESS-blocked) | **⚠ TRIGGER FIRED: nightly-20261202 NEW — VERSION SCHEME CHANGE.** GitHub releases: `prebuilt-vllm-current` updated **Dec 2** — vLLM **0.35.0rc1.dev58+gdf2accab4.d20261202.cu130** (was 0.34.1rc1.dev391; version scheme jump: 0.34.1rc1 → **0.35.0rc1**, dev counter reset to 58). `prebuilt-flashinfer-current` updated **Dec 2** — FlashInfer **0.7.6-04bd56d6-d20261202** (new commit hash, same 0.7.6 series). 2-day CI gap (Nov 30 → Dec 2; no Dec 1 build; normal gap after 10-build streak). Docker Hub EGRESS-blocked — nightly-20261202 Docker tag assumed (CI Dec 2 confirmed by prebuilt releases). **New Arm C/D eval target: nightly-20261202** (upgrades from nightly-20261130 dev391). |
+| 4 Qwen | WebSearch (HF EGRESS_BLOCKED from cloud) | **No new open weights.** Qwen4-Max API-only; no open-weight release. No Qwen3.7-35B, no Qwen3.8-35B-A3B on official Qwen org. Qwen3.8-27B was open-sourced August 2026 (27B dense, NOT a 35B-A3B MoE drop-in). One unverified blog post claims Dec 20 open-weights date for smaller Qwen4 models — single source, unverified. No new ~30-40B MoE models from other labs this week. Trigger NOT FIRED. |
+| 5 Forum | 719.json EGRESS_BLOCKED (DNS ENOTFOUND); WebSearch fallback | **EGRESS_BLOCKED day 54.** WebSearch found **4 new threads above ceiling t/390763**: **t/390765** (Founders Edition safe shutdown — setup issue, not production-relevant); **t/390848** (Omarchy for DGX Spark — alternative OS, not relevant); **t/390958** (DGX Spark Issues — ⚠ **THERMAL/RELIABILITY**: ~95°C thermal readings, abrupt shutdowns under heavy inference load, NVIDIA diagnostics in progress; signature similar to EC/PD power-protection class — our 2026-08-03 root cause); **t/390996** (DGPP Amazon Ergo on 4 sparks — Dec 3, multi-node only, KV cache ~115k tokens). No new driver/firmware/perf issues flagged. **NEW ceiling: t/390996**. |
+
+### Cross-Correlated Findings
+
+1. **SVD nightly-20261202 with vLLM 0.35.0rc1 track [Check 3] — Trigger FIRED.** Version scheme jumped from 0.34.1rc1.dev391 → **0.35.0rc1.dev58** (vLLM upstream tagged v0.35.0rc0 around Dec 1-2; dev counter reset). FlashInfer 0.7.6-04bd56d6-d20261202 (same minor, new hash). SVD is now 1 full minor version ahead of latest stable v0.34.0. This is the eval target upgrade for NVFP4 Arm C/D (was nightly-20261130, now nightly-20261202). Confirm Docker tag on VM before scheduling eval.
+2. **vLLM stable v0.34.0 + SVD RC on 0.35.0rc1 [Checks 2+3].** The RC track continues to advance rapidly. No SM121-specific content in v0.34.0 official notes; v0.35.0rc1 contents unknown — watch for arch-guard or SM12x improvements in the new major RC branch.
+3. **Arena all 3 docs directly confirmed unchanged [Check 1].** Fourth consecutive accessible run. FP8 vLLM frontier 80.27 static 31.2 weeks — no challenger within 10% threshold. All metadata (recipeCopyCount, updateTime) also unchanged, confirming no automated batch touched these docs since last check.
+4. **Thermal shutdown report (t/390958) [Check 5].** Anecdotal report of ~95°C thermal readings and abrupt shutdowns under heavy inference load. Diagnostic signature (no kernel panic, no Xid) similar to our 2026-08-03 EC/PD power-protection event (Entry 157). Single community report; not systemic. Monitor for NVIDIA CAS response and pattern confirmation.
+
+### Triggered Alerts
+
+| Trigger | Result |
+|---------|--------|
+| `arena \| fp8 Qwen3.6 single-node > 88.30` | NOT FIRED — 80.27 confirmed UNCHANGED (direct Firestore read) |
+| `vllm_release \| SM121/SM120/Blackwell/GB10/sm_12/arch-guard` | NOT FIRED — v0.34.0 still latest stable; no arch-guard content |
+| `svd \| new prebuilt vllm version` | **FIRED** — vLLM **0.35.0rc1.dev58+gdf2accab4.d20261202.cu130** + FlashInfer **0.7.6-04bd56d6-d20261202** confirmed; version scheme change 0.34.1rc1 → 0.35.0rc1; Docker nightly-20261202 assumed (prebuilt releases Dec 2) |
+| `huggingface \| Qwen3.8-35B-A3B OR Qwen4 (35B OR 27B) weights` | NOT FIRED — no open weights; unverified Dec 20 claim (single source) |
+| `forum \| gemma4 structured output fix` | NOT FIRED — EGRESS_BLOCKED; PR #40099 35d past deadline (effectively closed) |
+| `vllm_release \| #37754 OR FlashInfer+MTP crash` | NOT FIRED |
+
+### Overall: WORTH WATCHING
+
+SVD nightly-20261202 confirmed with vLLM **0.35.0rc1.dev58** (version scheme change from 0.34.1rc1 — trigger fired). Arena all 3 docs directly confirmed unchanged, FP8 frontier 31.2 weeks static. Forum EGRESS_BLOCKED day 54; 4 new threads above ceiling — most notable is t/390958 thermal/reliability report (anecdotal, single-unit). No production-touching signals; no Qwen4 open weights. The SVD 0.35.0rc1 jump warrants updating the eval target.
+
+### Recommendations
+
+1. **[ACTION — SVD 0.35.0rc1 eval target upgrade]** nightly-20261202 (vLLM 0.35.0rc1.dev58 + FI 0.7.6-04bd56d6) is the new Arm C/D eval target. Confirm Docker tag on VM: `docker pull eugr/spark-vllm-docker:nightly-20261202`. Supersedes nightly-20261130 (dev391) from prior entries.
+2. **[WATCH — vLLM 0.35.0rc1 contents]** Version scheme jump to 0.35.x may bundle new SM121/SM12x improvements not in v0.34.0 official notes. Check changelog once prebuilt-vllm-current release notes are available, or confirm via VM startup logs on nightly-20261202.
+3. **[WATCH — thermal report t/390958]** Anecdotal abrupt shutdowns under sustained inference at ~95°C. Monitor for NVIDIA CAS response or community pattern confirmation. If pattern emerges across multiple units: audit our Prometheus power-draw series for sustained-inference events.
+4. **[WATCH — PR #40099]** 35 days past stale deadline; effectively auto-closed but still showing Open. Gemma4 structured output fix not in upstream; local patch path needed if required.
+5. **[HOLD — OTA2610, kernel 7.0.x, driver 580.173.02]** All prior holds remain. No new information.
+
+_No changes were made to the running Spark system. This entry is report-and-recommend only._

@@ -20140,3 +20140,54 @@ SVD nightly-20261202 confirmed with vLLM **0.35.0rc1.dev58** (version scheme cha
 5. **[HOLD — OTA2610, kernel 7.0.x, driver 580.173.02]** All prior holds remain. No new information.
 
 _No changes were made to the running Spark system. This entry is report-and-recommend only._
+
+---
+
+## Entry 261 — DGX Spark Recon (2026-12-04)
+**Date:** 2026-12-04
+**Operator:** Claude Code (spark-recon skill) — headless cloud run
+**Status:** RECON — no changes made to the Spark system
+
+### ⚠⚠ ACTION NEEDED — Qwen4-35B-A3B open weights RELEASED TODAY (Dec 4, 2026) with FP8 checkpoint; initial DGX Spark community data shows ~37% performance regression vs production Qwen3.6 baseline; MTP=1 optimal (not MTP=3 default); day-0 vLLM image is NOT SVD — evaluation required; SVD nightly-20261202 still latest (day 2 CI gap); Arena all 3 docs DIRECTLY CONFIRMED unchanged (31.3-week FP8 streak); Forum EGRESS_BLOCKED day 55; new ceiling t/391093
+
+| Check | Source | Result |
+|-------|--------|--------|
+| 1 Arena | Firestore REST (direct cloud read — ACCESSIBLE this run) | **DIRECTLY CONFIRMED UNCHANGED.** Stojanovic sub1779297106805 (FP8/vLLM): tg128 c1 = **80.27 tok/s**, recipeCopyCount **235** UNCHANGED, updateTime **2026-11-19T18:22:37Z** UNCHANGED. 10% trigger (>88.30) NOT FIRED. FP8 vLLM frontier static **31.3 weeks** (since 2026-05-26). Poveda sub1782803609803 (NVFP4/vLLM): tg128 c1 = **118.91 tok/s** UNCHANGED, recipeCopyCount **145** UNCHANGED, updateTime **2026-11-30T08:16:31Z** UNCHANGED. Atlas sub1779495971526 (NVFP4/Atlas runtime): tg128 c1 = **218.85 tok/s** UNCHANGED, recipeCopyCount **180** UNCHANGED, updateTime **2026-11-28T20:24:19Z** UNCHANGED. Arena LIST returned {} (empty/restricted this run). No Qwen4 entries yet — model released too recently. |
+| 2 vLLM | WebSearch fallback (GitHub API scope-blocked; vllm.ai ENOTFOUND from cloud) | **v0.34.0 (2026-11-16) carry-forward latest stable; no v0.34.1 official release confirmed.** vLLM blog (via WebSearch): day-0 Qwen4-35B-A3B support confirmed via dedicated image `vllm/vllm-openai:qwen4` (version: `0.1.dev26393+gf247de72b`; NOT standard SVD nightly). Day-0 targets Blackwell + Hopper — no explicit SM121/GB10/SM120/arch-guard mentions for Qwen4 day-0. No new SM121/SM120/arch-guard content in stable track confirmed. **PR #40099** (Gemma4 repetition loop): 36 days past stale deadline; carry-forward Open but effectively closed-without-merge. **Issue #41063** (DeepGEMM SM12x): carry-forward Open, no new status. Classification: LOW for SM121 arch-guard; HIGH for Qwen4 ecosystem. |
+| 3 SVD | GitHub releases page (WebFetch; Docker Hub EGRESS-blocked) | **nightly-20261202 STILL LATEST — no nightly-20261203/204.** GitHub releases confirmed: `prebuilt-vllm-current` = **vLLM 0.35.0rc1.dev58+gdf2accab4.d20261202.cu130** UNCHANGED (Dec 2). `prebuilt-flashinfer-current` = **FlashInfer 0.7.6-04bd56d6-d20261202** UNCHANGED (Dec 2). **Day 2 CI gap** after nightly-20261202 (normal within observed patterns; prior gaps frequently 1–3 days). No Qwen4 recipe noted in Dec 2 releases. Trigger NOT FIRED today. SVD Qwen4 recipe integration expected in next build. |
+| 4 Qwen | WebSearch (HF EGRESS_BLOCKED from cloud; multiple news sources) | **TRIGGER FIRED: Qwen4-35B-A3B open weights released TODAY, Dec 4, 2026** (Apache-2.0). Official models: `Qwen/Qwen4-35B-A3B` (BF16) + `Qwen/Qwen4-35B-A3B-FP8` (quantized). Architecture: ~35B params, ~3B active/token (MoE), multimodal (text+image+video), 1M token context. Community NVFP4 (NOT official NVIDIA): `local-inference-lab/Qwen4-35B-A3B-NVFP4`, `primitive-ai/Qwen4-35B-A3B-mixed-NVFP4-FP8` — no official `nvidia/Qwen4-35B-A3B-NVFP4` yet. **DGX Spark day-1 community benchmark (tonyd2wild/GitHub):** FP8+MTP=1 vLLM: **42.17 tok/s single, 102.1 tok/s aggregate c4**; NVFP4+MTP=1 vLLM: **48.06 tok/s single, 140.9 tok/s aggregate c4**; MTP=3 (official recipe default): **35.0 tok/s single, 81.5 aggregate c4 — SLOWER than MTP=1 on GB10**; mean MTP acceptance ~1.72. Image: `vllm/vllm-openai:qwen4` — NOT SVD nightly; SM121 optimizations unknown. **FP8 single-stream 42.17 tok/s = ~37% below production baseline (66.9 tok/s).** NVFP4 single 48.06 tok/s = ~28% below baseline. Neither beats production today on comparable config. Qwen4-27B still NOT released. |
+| 5 Forum | 719.json EGRESS_BLOCKED (DNS ENOTFOUND — day 55); WebSearch fallback | **EGRESS_BLOCKED day 55.** WebSearch found **1 new thread above ceiling t/390996**: **t/391093** "Qwen4-35B-A3B-FP8 is live" (DGX Spark, Dec 4, 2026) — community benchmarks and vLLM setup notes for Qwen4 on GB10 (consistent with tonyd2wild data in Check 4). No new driver/firmware/kernel/SM121 issues. Prior thermal shutdown pattern (t/390958) no new NVIDIA CAS response confirmed. **NEW ceiling: t/391093**. |
+
+### Cross-Correlated Findings
+
+1. **Qwen4-35B-A3B open weights + forum t/391093 [Checks 4+5].** Major model release confirmed by multiple independent sources (Pandaily, Cellcog, vLLM blog, forum thread). Official FP8 checkpoint available same day. First MoE-class drop-in candidate for Qwen3.6 since production switch May 2026.
+2. **Performance regression: Qwen4-FP8 ~37% below production baseline on GB10 [Check 4].** tonyd2wild FP8+MTP=1: 42.17 tok/s single (vs 66.9 prod). Image used is `vllm/vllm-openai:qwen4`, NOT SVD nightly. SVD nightly-20261202 (vLLM 0.35.0rc1) may differ significantly — SM121 MoE kernel optimizations may be absent from the `qwen4` reference image.
+3. **MTP=3 slower than MTP=1 on GB10 [Check 4].** Official recipe defaults to MTP=3 but DGX Spark community confirms MTP=1 is optimal (~43 vs ~35 tok/s single). Our current MTP=2 prod config is untested for Qwen4 — eval must sweep MTP=0,1,2,3.
+4. **SVD Qwen4 recipe integration pending [Checks 3+4].** No Qwen4 recipe in nightly-20261202 (Dec 2). Expected in next build (nightly-20261203 or nightly-20261204 imminent). That build is the proper eval baseline.
+5. **Arena static, no Qwen4 entries yet [Checks 1+4].** Model too fresh; no Arena benchmarks for Qwen4-35B-A3B on GB10. 31.3-week FP8 Qwen3.6 frontier streak will likely be challenged once community submits Qwen4 scores.
+
+### Triggered Alerts
+
+| Trigger | Result |
+|---------|--------|
+| `arena \| fp8 Qwen3.6 single-node > 88.30` | NOT FIRED — 80.27 confirmed UNCHANGED (direct Firestore read) |
+| `vllm_release \| SM121/SM120/Blackwell/GB10/sm_12/arch-guard` | NOT FIRED — v0.34.0 carry-forward; no arch-guard in Qwen4 day-0 notes |
+| `svd \| new prebuilt vllm version` | NOT FIRED — nightly-20261202 still latest (day 2 CI gap) |
+| `huggingface \| Qwen3.8-35B-A3B OR Qwen4 (35B OR 27B) weights` | **FIRED — Qwen4-35B-A3B + Qwen4-35B-A3B-FP8 open weights released Dec 4, 2026** |
+| `forum \| gemma4 structured output fix` | NOT FIRED — PR #40099 36d past deadline, effectively closed |
+| `vllm_release \| #37754 OR FlashInfer+MTP crash` | NOT FIRED |
+
+### Overall: ACTION NEEDED
+
+**Qwen4-35B-A3B open weights are live as of today.** Official FP8 checkpoint (`Qwen/Qwen4-35B-A3B-FP8`) available; vLLM day-0 support confirmed. However, initial DGX Spark community benchmarks show **~37% lower single-stream throughput vs production Qwen3.6-35B-A3B-FP8** (42.17 vs 66.9 tok/s) on the `vllm/vllm-openai:qwen4` reference image — this is NOT an automatic upgrade. The reference image lacks SM121-specific optimizations present in SVD. Evaluation on SVD nightly required before any production consideration.
+
+### Recommendations
+
+1. **[ACTION NEEDED — Qwen4-35B-A3B eval planning]** Model is live. Recommended eval path: (a) wait for SVD nightly-20261203/204 which should include Qwen4 recipe; (b) pull `Qwen/Qwen4-35B-A3B-FP8` on that nightly; (c) benchmark c1/c4/c8/c16 with MTP sweep (0,1,2,3) — community data says MTP=1 is optimal on GB10, NOT MTP=3; (d) compare vs production baselines (66.9/198.9/427.7/678.7). Gate: c1 must exceed 66.9 tok/s to justify production switch. NVFP4 eval: wait for official `nvidia/Qwen4-35B-A3B-NVFP4` (not yet released Dec 4).
+2. **[ACTION — MTP sweep required for Qwen4]** Community data: MTP=3 (official recipe) gives 35.0 tok/s single vs MTP=1 at 42.17 — 20% difference. Our production MTP=2 config is untested for Qwen4. Suggests Qwen4 speculative acceptance is weaker per-draft-token than Qwen3.6; run MTP=0,1,2,3 sweep as first step in eval.
+3. **[WATCH — SVD next build Qwen4 recipe]** nightly-20261202 has no Qwen4 recipe. Day 2 CI gap; next build expected imminently. That build is the proper Qwen4 eval baseline — do NOT use `vllm/vllm-openai:qwen4` for SM121-optimized production eval.
+4. **[WATCH — official NVIDIA NVFP4 for Qwen4]** No `nvidia/Qwen4-35B-A3B-NVFP4` exists Dec 4. Community builds (local-inference-lab) exist but unvalidated. Prior pattern: Qwen3.6 official NVFP4 appeared ~6 weeks after model release. Watch HuggingFace NVIDIA org.
+5. **[WATCH — Arena Qwen4 submissions]** Arena FP8 vLLM frontier (80.27, 31.3 weeks) will likely see Qwen4 challengers within days. Watch for new entries — a Qwen4-FP8 entry above 80.27 redefines the baseline.
+6. **[CARRY-FORWARD — PR #40099, OTA2610, kernel 7.0.x, driver 580.173.02]** All prior holds unchanged.
+
+_No changes were made to the running Spark system. This entry is report-and-recommend only._

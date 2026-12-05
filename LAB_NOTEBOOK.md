@@ -20191,3 +20191,53 @@ _No changes were made to the running Spark system. This entry is report-and-reco
 6. **[CARRY-FORWARD — PR #40099, OTA2610, kernel 7.0.x, driver 580.173.02]** All prior holds unchanged.
 
 _No changes were made to the running Spark system. This entry is report-and-recommend only._
+
+---
+
+## Entry 262 — DGX Spark Recon (2026-12-05)
+**Date:** 2026-12-05
+**Operator:** Claude Code (spark-recon skill) — headless cloud run
+**Status:** RECON — no changes made to the Spark system
+
+### ⚠ ACTION NEEDED — SVD nightly-20261204 NEW (vLLM 0.35.0rc1.dev249 +191 commits; FlashInfer 0.7.7 upgrade); vLLM PR #59632 SM12x Qwen4Exp skinny GEMM fix confirmed in eval target; Arena EGRESS_BLOCKED carry-forward 80.27 (31.4-week FP8 streak); Forum EGRESS_BLOCKED day 56; ceiling t/391093 UNCHANGED
+
+| Check | Source | Result |
+|-------|--------|--------|
+| 1 Arena | Firestore REST (cloud) | **EGRESS_BLOCKED — Firestore returned `{}`.** Carry-forward from Entry 261: Stojanovic sub1779297106805 FP8/vLLM tg128 c1 = **80.27 tok/s** (assumed UNCHANGED), recipeCopyCount 235, updateTime 2026-11-19T18:22:37Z. FP8 vLLM frontier static **31.4 weeks** (since 2026-05-26). 10% trigger (>88.30) NOT FIRED. Poveda 118.91 (assumed UNCHANGED). Atlas 218.85 (assumed UNCHANGED). No Qwen4-35B-A3B Arena entries confirmed (model released Dec 4 — too fresh for submissions). |
+| 2 vLLM | WebSearch fallback (GitHub API 403 from cloud) | **v0.34.0 still latest stable carry-forward** (no v0.34.1 or v0.35.0 stable confirmed). **NEW finding: vLLM PR #59632 (SM12x skinny GEMM fix for Qwen4Exp projections) MERGED Oct 5, 2026** — adds SM12x to `_gemm_plans()` for Qwen4 dense projections (BF16 fallback was using SM80 WMMA cuBLAS kernels; decode step improved 51→43 ms). This fix is present in SVD nightly-20261204 but ABSENT from day-0 `vllm/vllm-openai:qwen4` dev26393 — tonyd2wild benchmarks used the unfixed image. PR #40099 Gemma4: carry-forward effectively closed (36d+ past stale). Issue #41063: carry-forward open. Classification: HIGH for Qwen4 SM12x fix impact. |
+| 3 SVD | GitHub releases page (direct WebFetch — ACCESSIBLE) | **⚠ TRIGGER FIRED: nightly-20261204 NEW.** Prebuilt releases Dec 4, 15:03/15:17 UTC: vLLM **0.35.0rc1.dev249+gf28af7259.d20261204.cu130** (was dev58+gdf2accab4 from Dec 2 — **+191 commits**); FlashInfer **0.7.7-943e5397-d20261204** (**version bump from 0.7.6**). Includes SM12x Qwen4Exp skinny GEMM fix (PR #59632, Oct 5). No explicit Qwen4 recipe in release notes. |
+| 4 Qwen | WebSearch + tonyd2wild GitHub (vllm/vllm-openai:qwen4 day-0, dev26393 — WITHOUT PR #59632) | **Updated community benchmarks (day-1, unfixed image):** FP8 vLLM MTP=1: **42.79 tok/s** single, 103.6 agg c4; NVFP4 vLLM MTP=1: **48.06 tok/s** single, 144.4 agg c4; TensorFold NVFP4+DFlash2 lossless: **59.73 tok/s** single (11% below prod 66.9), 146.6 agg c4; TensorFold NVFP4+DFlash2 fast (MXFP8 hybrid): **71.58 tok/s** single (**+7% above prod 66.9** — but accuracy tradeoff: arithmetic 210/400 vs lossless 237/400). TensorFold fast agg: c1=67.1, c2=100.2, c4=156.2, c8=212.5 — well below prod c8=427.7. MTP sweep (FP8): MTP=0: 30.6, MTP=1: ~43, MTP=3: 35.0 (official recipe default = slower). No official `nvidia/Qwen4-35B-A3B-NVFP4`. Qwen4-27B still NOT released. |
+| 5 Forum | 719.json EGRESS_BLOCKED (DNS ENOTFOUND — day 56); WebSearch fallback | **EGRESS_BLOCKED day 56.** No new threads above ceiling t/391093 confirmed via WebSearch. Prior threads (t/388002 "Qwen4 DGX Spark / GB10") are below ceiling — not new. No new driver/firmware/SM121 issues. Prior thermal shutdown pattern (t/390958) no new NVIDIA CAS response. **Ceiling t/391093 UNCHANGED.** |
+
+### Cross-Correlated Findings
+
+1. **SVD nightly-20261204 + vLLM PR #59632 SM12x fix [Checks 2+3].** New SVD build (vLLM 0.35.0rc1.dev249, +191 commits vs prior eval target dev58) includes SM12x skinny GEMM fix for Qwen4Exp dense projections (merged Oct 5). Day-0 community benchmarks (42.79 tok/s FP8 single) used `vllm/vllm-openai:qwen4` dev26393 WITHOUT this fix; decode step was 51 ms vs 43 ms with fix. SVD eval could show 15-20% better Qwen4 single-stream performance than currently measured.
+2. **TensorFold fast exceeds production but with accuracy tradeoff [Check 4].** 71.58 tok/s single (+7% over prod 66.9) on TensorFold NVFP4+DFlash2 fast — first config to beat production. Uses MXFP8 hybrid weights: arithmetic 210/400 vs lossless 237/400. Lossless tier (59.73 tok/s, -11% vs prod) is the accuracy-preserving ceiling on current unfixed image. SVD eval may move FP8 single closer to or above 66.9.
+3. **MTP=1 optimal on GB10; MTP=3 (official recipe default) is slower [Checks 4+5].** Confirmed: MTP=0: 30.6, MTP=1: ~43, MTP=3: 35.0. Our production MTP=2 config is untested for Qwen4. With the SM12x fix in SVD, MTP=2 may outperform MTP=1 — full sweep required.
+4. **Arena EGRESS_BLOCKED from cloud; no Qwen4 entries yet [Checks 1+4].** Model released Dec 4 — too fresh for Arena submissions. FP8 vLLM frontier (80.27, 31.4 weeks) will likely see challengers within days if SVD eval shows Qwen4 approaching 80 tok/s.
+
+### Triggered Alerts
+
+| Trigger | Result |
+|---------|--------|
+| `arena \| fp8 Qwen3.6 single-node > 88.30` | NOT FIRED — 80.27 carry-forward (EGRESS_BLOCKED) |
+| `vllm_release \| SM121/SM120/Blackwell/GB10/sm_12/arch-guard` | **FIRED** — PR #59632 SM12x Qwen4Exp skinny GEMM fix (merged Oct 5) confirmed present in SVD nightly-20261204 eval target; decode step 51→43 ms |
+| `svd \| new prebuilt vllm version` | **FIRED** — nightly-20261204: vLLM **0.35.0rc1.dev249** (+191 commits vs dev58) + FlashInfer **0.7.7** (bump from 0.7.6); published Dec 4 15:03/15:17 UTC |
+| `huggingface \| Qwen3.8-35B-A3B OR Qwen4 (35B OR 27B) weights` | NOT FIRED (carry-forward from Entry 261 — Qwen4-35B-A3B already flagged; Qwen4-27B still not released) |
+| `forum \| gemma4 structured output fix` | NOT FIRED — PR #40099 36d+ past stale deadline |
+| `vllm_release \| #37754 OR FlashInfer+MTP crash` | NOT FIRED |
+
+### Overall: ACTION NEEDED
+
+**SVD nightly-20261204 is the proper Qwen4-35B-A3B eval baseline** — vLLM 0.35.0rc1.dev249 (+191 commits vs prior eval target) with FlashInfer 0.7.7 upgrade, and critically includes PR #59632 SM12x skinny GEMM fix absent from day-0 community benchmarks. The day-0 FP8 number (42.79 tok/s) is likely pessimistic; SVD eval is required to establish the true Qwen4 ceiling on SM121. TensorFold fast tier (71.58 tok/s single) already exceeds production but uses MXFP8 hybrid with accuracy tradeoff.
+
+### Recommendations
+
+1. **[ACTION NEEDED — Pull and eval SVD nightly-20261204 for Qwen4]** `docker pull eugr/spark-vllm-docker:nightly-20261204`. Run `Qwen/Qwen4-35B-A3B-FP8` with MTP sweep (0,1,2,3) on c1/c4/c8/c16. Expect better than 42.79 tok/s due to SM12x fix. Gate: c1 ≥ 66.9 tok/s to justify production switch. NVFP4 eval: wait for official `nvidia/Qwen4-35B-A3B-NVFP4`.
+2. **[ACTION — MTP=2 test for Qwen4 on SVD]** Community shows MTP=1 optimal on day-0 image. With SM12x fix in SVD, run full MTP sweep (0,1,2,3) — MTP=2 (our current production config) may now be optimal.
+3. **[WATCH — TensorFold accuracy tradeoff]** TensorFold fast (71.58 tok/s, +7% vs prod) uses MXFP8 hybrid weights — 11% lower on arithmetic. If SVD FP8+MTP=2 passes the gate on accuracy, prefer it over TensorFold fast. TensorFold lossless (59.73 tok/s, -11% vs prod) is the accuracy-preserving ceiling on current unfixed image.
+4. **[WATCH — official NVIDIA NVFP4 for Qwen4]** No `nvidia/Qwen4-35B-A3B-NVFP4` yet. Community builds (local-inference-lab) exist but unvalidated. Prior pattern: Qwen3.6 NVFP4 appeared ~6 weeks after model release.
+5. **[WATCH — Arena Qwen4 submissions]** Arena FP8 vLLM frontier (80.27, 31.4 weeks) will likely see challengers within days. SVD eval results are a natural Arena submission candidate.
+6. **[CARRY-FORWARD — PR #40099, OTA2610, kernel 7.0.x, driver 580.173.02, thermal t/390958]** All prior holds unchanged.
+
+_No changes were made to the running Spark system. This entry is report-and-recommend only._

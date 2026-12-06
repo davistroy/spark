@@ -20315,3 +20315,64 @@ The action is a decision, not a change. Qwen4-35B-A3B on GB10 today trades a mod
 | New field (suggested) | — | `arena_top_qwen4_fp8_tok_s` = 37.81 (Frick, stock `vllm/vllm-openai:qwen4`) |
 
 _No changes were made to the running Spark system. This entry is report-and-recommend only._
+
+---
+
+## Entry 264 — DGX Spark Recon (2026-12-06)
+**Date:** 2026-12-06
+**Operator:** Claude Code (spark-recon skill) — headless daily run from cloud (remote exec environment; Firestore REST accessible today)
+**Status:** RECON — no changes made to the Spark system
+
+### Overall: WORTH WATCHING
+
+No new triggers fired today. Existing action (Qwen4-35B-A3B eval on SVD nightly-20261204) carries forward from Entry 263. SVD Dec 5-6 "Refresh" commits logged — nightly-20261205 or nightly-20261206 likely imminent. Arena directly accessible from cloud environment via Firestore REST today (resolves prior EGRESS_BLOCKED carry-forward pattern). PR #40099 stale since Oct 29 (38 days) — likely auto-close imminent or already missed.
+
+| Check | Source | Result |
+|-------|--------|--------|
+| 1 Arena | Firestore REST `benchmarks/sub1779297106805` — **DIRECTLY CONFIRMED from cloud** (Firestore REST accessible today) | FP8 Qwen3.6 vLLM top **UNCHANGED: Stojanovic sub1779297106805 80.27 tok/s** (DFlash, `vllm-node-tf5`, updateTime 2026-11-19T18:22:37Z — 2.5 weeks without update). 10% trigger (>88.30) NOT FIRED. 31.5-week FP8 streak. Qwen4-35B-A3B entries carry forward from Entry 263 (Frick FP8 37.81, Toberling NVFP4 42.59 — both below prod 66.9 gate). Arena page fully accessible via REST today; prior cloud EGRESS_BLOCKED resolved. |
+| 2 vLLM | GitHub releases page (WebFetch) | **v0.34.0 (Nov 16) STILL LATEST** — no v0.34.1 or v0.35.0. No SM121/SM120/GB10/sm_12/arch-guard items in v0.34.0 (Blackwell mentions are GB200-focused). PR #40099 (Gemma4 repetition-detection, structured output gate) OPEN with stale label from Oct 29 (now 38 days into stale period — 30-day auto-close policy applies; PR has not auto-closed per Entry 263 Dec 5 confirmation but may close imminently). SVD nightly-20261204 (vLLM 0.35.0rc1.dev249 + FI 0.7.7) remains latest prebuilt wheel. Classification: **MEDIUM** (no SM121 items, Blackwell GB200 focus). |
+| 3 SVD | GitHub commits page (WebFetch) | prebuilt-vllm-current release shows **Dec 4** as published date — no new nightly as of this check. **NEW commits since Entry 262:** Dec 5 `2a4bc26` "Refresh build-time patchsets"; Dec 6 `4160a76` "Refresh build-time patchsets". Per established daily cadence, **nightly-20261205 or nightly-20261206 is likely imminent** (CI may still be building). No new content commits (Dec 4 Qwen4 commit `0238e50` already in Entry 263). No SVD FP8 Qwen4 recipe yet (only NVFP4 recipe `recipes/qwen4-35b-nvfp4.yaml` from Dec 4). |
+| 4 Qwen | WebSearch (HuggingFace org, Dec 2026 models) | **No new models released since Dec 4.** Qwen4-35B-A3B/FP8 (released Dec 3-4, already in Entry 261) remain latest. Qwen4-27B confirmed in Transformers code as of Dec 3 (`qwen4_exp` class) but **no open weights released**. No `nvidia/Qwen4-35B-A3B-NVFP4` official checkpoint. Community builds exist (RadixArk, local-inference-lab) but unvalidated. No new 30-40B MoE from other labs. |
+| 5 Forum | 719.json — **EGRESS_BLOCKED (day 57)** (HTTP 403 from cloud; 721.json also non-JSON) | WebSearch fallback for Dec 6 returned only pre-December threads (no new Dec 6 content accessible). Carry forward ceiling **t/391208** and all prior items (t/391204 Qwen4 FP8+DFlash2 77.0 tok/s c1 with greedy-exact defect; t/391208 EC stuck-clock; thermal t/390958). No new critical findings accessible. Forum has been EGRESS_BLOCKED from cloud for 57 consecutive days. |
+
+### Cross-Correlated Findings
+
+1. **SVD nightly-20261205/206 imminent [Check 3].** Dec 5-6 "Refresh" commits follow the daily pattern that produces new nightlies; published wheel still shows Dec 4. The nightly-20261204 (vLLM 0.35.0rc1.dev249 + FI 0.7.7) is the current Qwen4 eval target from Entry 262/263; a nightly-20261205/206 would be an incremental update on the same base.
+
+2. **Qwen4 on GB10 still below production gate [Checks 1+4+5-carry-forward].** Arena best FP8 Qwen4 is 37.81 tok/s (Frick, stock Day-1 image); community tuned best is 77.0 tok/s c1 but −52% at c8 (207 tok/s vs prod 427.7) with an open greedy-exactness defect. No config clears all three gates (c1 ≥ 66.9 AND c8 ≥ 427.7 AND greedy-exact).
+
+3. **Arena access from cloud RESTORED today [Check 1].** Firestore REST working from cloud environment for the first time in this run series. Prior daily runs (Entries 257-262) had EGRESS_BLOCKED on Arena. Entry 263 (weekly VM run) could access it. Today's cloud run can too. No proxy rule change is known — may be intermittent or a persistent fix.
+
+4. **PR #40099 stale timeline [Check 2].** Stale label applied Oct 29; 30-day auto-close would fire Nov 28. It was confirmed OPEN in Entry 263 (Dec 5). With no activity, it may auto-close any day. This unblocks nothing (PR #39138 already merged via #45553 July 17; structured output gate fully requires #40099 only).
+
+### Triggered Alerts
+
+| Trigger | Result |
+|---------|--------|
+| `arena \| fp8 Qwen3.6 single-node > 88.30` | NOT FIRED — 80.27 directly confirmed today (Firestore REST from cloud) |
+| `vllm_release \| SM121/SM120/Blackwell/GB10/sm_12/arch-guard` | NOT FIRED — v0.34.0 unchanged; Blackwell content is GB200-focused |
+| `svd \| new prebuilt vllm version` | NOT FIRED — nightly-20261204 still latest published wheel; Dec 5-6 refresh commits noted, nightly imminent |
+| `huggingface \| Qwen3.8-35B-A3B OR Qwen4 (35B OR 27B) weights` | NOT FIRED (new) — Qwen4-35B-A3B already fired Entry 261; Qwen4-27B still no weights; no Qwen3.8-35B-A3B exists |
+| `forum \| gemma4 structured output fix` | NOT FIRED — PR #40099 stale (38 days), likely auto-close imminent |
+| `vllm_release \| #37754 OR FlashInfer+MTP crash` | NOT FIRED |
+
+### Recommendations
+
+1. **[CARRY-FORWARD — ACTION NEEDED] Qwen4 eval on SVD nightly-20261204.** From Entry 263: test `Qwen/Qwen4-35B-A3B-FP8` with MTP sweep (0,1,2,3) on c1/c4/c8/c16 + greedy-exactness diff. Gate: c1 ≥ 66.9 AND c8 ≥ 427.7 AND greedy-exact. No public config meets all three yet. When nightly-20261205/206 appears, that may also be a suitable target (incremental update).
+2. **[CARRY-FORWARD] EC stuck-clock check (t/391208).** Verify which time daemon runs on Spark; if kernel writes RTC, apply chrony + `rtcsync off` workaround in a planned window.
+3. **[WATCH] PR #40099 auto-close.** 38 days since stale label; if it closes, Gemma4 structured output gate is permanently blocked in this vLLM generation. Monitor for a manual re-open or replacement PR.
+4. **[WATCH] SVD nightly-20261205/206 publication.** Same wheel base as nightly-20261204 expected; confirm version numbers match when published.
+5. **[CARRY-FORWARD]** OTA2610, kernel 7.0.x, driver 580.173.02, thermal t/390958, Qwen4-27B weights — all unchanged.
+
+### Baseline tracking updates applied this run
+
+| Field | Previous | Updated |
+|-------|----------|---------|
+| `Last recon` | 2026-12-05 (Entry 262/263) | 2026-12-06 (Entry 264 — WORTH WATCHING) |
+| `arena_top_fp8_qwen35_tok_s` | EGRESS_BLOCKED carry-forward 80.27 (Entry 262) | **80.27 directly confirmed from cloud today** (Firestore REST accessible) |
+| `arena_access_method` | EGRESS_BLOCKED (cloud daily runs) | Firestore REST **accessible from cloud** as of 2026-12-06 |
+| `vllm_last_checked_version` | v0.34.0 (Entry 263) | v0.34.0 (unchanged) |
+| `svd_last_checked_date` | 2026-12-05 (Entry 263) | 2026-12-06 (Dec 5-6 "Refresh" commits; latest wheel still nightly-20261204) |
+| `forum_last_checked_date` | 2026-12-05 EGRESS_BLOCKED, ceiling t/391208 | 2026-12-06 EGRESS_BLOCKED (day 57), ceiling t/391208 unchanged |
+
+_No changes were made to the running Spark system. This entry is report-and-recommend only._

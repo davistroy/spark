@@ -20376,3 +20376,62 @@ No new triggers fired today. Existing action (Qwen4-35B-A3B eval on SVD nightly-
 | `forum_last_checked_date` | 2026-12-05 EGRESS_BLOCKED, ceiling t/391208 | 2026-12-06 EGRESS_BLOCKED (day 57), ceiling t/391208 unchanged |
 
 _No changes were made to the running Spark system. This entry is report-and-recommend only._
+
+---
+
+## Entry 265 — DGX Spark Recon (2026-12-07)
+**Date:** 2026-12-07
+**Operator:** Claude Code (spark-recon skill) — headless daily run from cloud (remote exec environment; Firestore REST accessible; HuggingFace ENOTFOUND from cloud)
+**Status:** RECON — no changes made to the Spark system
+
+### Overall: WORTH WATCHING
+
+No new triggers fired. All key metrics unchanged from Entry 264. SVD day 3 without a new nightly (Dec 4 still latest); "Refresh build-time patchsets" commits on Dec 5-6 indicate CI is active but no prebuilt wheels have landed yet. PR #40099 anomaly: still open 39 days past stale label (past 30-day auto-close window — unclear if the timer was reset or if GitHub Actions skipped the close). Arena FP8 streak continues at 80.27 for 2.5+ weeks; Firestore accessible from cloud today. Carry-forward action from Entry 263 (Qwen4 eval on SVD nightly-20261204) remains active.
+
+| Check | Source | Result |
+|-------|--------|--------|
+| 1 Arena | Firestore REST (direct cloud access) — `benchmarks/sub1779297106805` (Stojanovic FP8) + `benchmarks/sub1779495971526` (Atlas NVFP4 top-overall) | FP8 Qwen3.6 vLLM top **UNCHANGED: 80.27 tok/s** (Stojanovic sub1779297106805, updateTime 2026-11-19T18:22:37Z, recipeCopyCount 235 — no change from Entry 264). Top overall Atlas NVFP4 **UNCHANGED: 218.85 tok/s** (sub1779495971526, updateTime 2026-11-28, recipeCopyCount 180). First-page scan of benchmarks collection (20 docs) returned gpt-oss-120b entries (Dec 2-3) and older entries — no new Qwen4 vLLM entries found. WebSearch found no new Qwen4 Arena entries (Raschka llama.cpp 55 tok/s at Q4_K_M is a different runtime, not Arena-eligible). 10% trigger (>88.30) NOT FIRED. 31.6-week FP8 streak. Firestore REST accessible from cloud today. |
+| 2 vLLM | GitHub releases page (WebFetch confirmed) + WebSearch | **v0.34.0 (Nov 16) STILL LATEST** — no v0.34.1 or v0.35.0 stable. SVD prebuilt-vllm-current confirmed Dec 4 (vLLM 0.35.0rc1.dev249+gf28af7259.d20261204.cu130) — UNCHANGED. PR #40099 (Gemma4 repetition-detection, structured output gate) **STILL OPEN** — WebFetch confirmed today; 39 days past Oct 29 stale label, well past 30-day auto-close window without being closed; anomalous. No SM121/GB10/SM120/Blackwell items in v0.34.0 (Blackwell content is GB200-focused). Classification: **MEDIUM** (no SM121 items). |
+| 3 SVD | eugr/spark-vllm-docker shallow clone + WebFetch releases | prebuilt-vllm-current: **vLLM 0.35.0rc1.dev249.d20261204** (Dec 4 15:17) — UNCHANGED from Entry 264. prebuilt-flashinfer-current: **FlashInfer 0.7.7-943e5397-d20261204** (Dec 4 15:03) — first confirmed today (Entry 264 had FI 0.7.7 from Entry 262 but date unconfirmed; now confirmed Dec 4). Clone log: single commit `3b70124` "Refresh build-time patchsets" — aligns with Dec 5-6 commits noted in Entry 264. **Day 3 without a new nightly** (Dec 4 still latest). No new content commits (Qwen4 NVFP4 recipe `recipes/qwen4-35b-nvfp4.yaml` from Dec 4 is the last recipe change). |
+| 4 Qwen | WebSearch (HuggingFace ENOTFOUND from cloud; fallback to web search) | **No new models released since Dec 4.** Qwen4-35B-A3B/FP8 (released Dec 3-4, already in Entry 261) remain latest. Qwen4-27B confirmed in Transformers code but **no open weights**. Raschka blog (Dec 2026): llama.cpp Q4_K_M test reports ~55 tok/s single for Qwen4-35B at 8K context — interesting data point but llama.cpp at 4-bit is NOT a vLLM FP8 comparison. No `nvidia/Qwen4-35B-A3B-NVFP4` official checkpoint. No new 30-40B MoE from other labs. HuggingFace API ENOTFOUND from cloud (network policy blocks huggingface.co). |
+| 5 Forum | 719.json: **EGRESS_BLOCKED (day 58)** (403 from agent proxy). 721.json: non-JSON. WebSearch fallback. | No new December 2026 threads found via WebSearch above ceiling t/391208. All carry-forward items unchanged: t/391208 EC stuck-clock, t/391204 Qwen4 FP8+DFlash2 77.0 tok/s c1 (c8 −52%), t/390958 thermal. Forum EGRESS_BLOCKED from cloud consecutive day 58. |
+
+### Cross-Correlated Findings
+
+1. **Arena + vLLM + SVD all static today [Checks 1+2+3].** No new nightly, no new Arena entries, no new vLLM stable. The Dec 4 snapshot persists for a 3rd day. Expected: CI runs nightly and when complete the next nightly-20261207 will appear, but no sign of it yet.
+
+2. **Qwen4 on GB10 still below production gate [Checks 1+4].** No new Arena vLLM submissions for Qwen4. Raschka llama.cpp ~55 tok/s (Q4_K_M, 8K context) is an independent data point suggesting the model runs but at a different quant/runtime. Community vLLM best from t/391204 (carry-forward) remains 77.0 tok/s c1 with −52% at c8. No config clears all three gates (c1 ≥ 66.9 AND c8 ≥ 427.7 AND greedy-exact).
+
+3. **PR #40099 auto-close anomaly [Check 2].** The PR is 39 days past stale label (10 days past the 30-day auto-close window per the bot's own message). WebFetch confirmed still open today. Possible explanations: (a) the auto-close cron ran but a maintainer manually reopened; (b) GitHub's auto-close has a grace window; (c) there was quiet activity not surfaced in WebFetch. No action impact — the PR's closure would only affect Gemma4 structured output gate in a future vLLM build.
+
+4. **SVD nightly gap context [Check 3].** Dec 4 is day 3 of this CI gap. The prior gap before nightly-20261204 was also ~2 days (after Entry 262 noted the scheme change to 0.35.0rc1). A Dec 7 nightly-20261207 may appear later today as CI completes its run.
+
+### Triggered Alerts
+
+| Trigger | Result |
+|---------|--------|
+| `arena \| fp8 Qwen3.6 single-node > 88.30` | NOT FIRED — 80.27 directly confirmed |
+| `vllm_release \| SM121/SM120/Blackwell/GB10/sm_12/arch-guard` | NOT FIRED — v0.34.0 unchanged; no new stable |
+| `svd \| new prebuilt vllm version` | NOT FIRED — nightly-20261204 still latest (day 3) |
+| `huggingface \| Qwen4 (35B OR 27B) weights` | NOT FIRED — Qwen4-35B already fired Entry 261; Qwen4-27B still no weights |
+| `forum \| new Qwen4/perf result above prod` | NOT FIRED (new results) — WebSearch found no new high-perf Qwen4 vLLM results beyond Entry 263 carry-forward |
+
+### Recommendations
+
+1. **[CARRY-FORWARD — ACTION NEEDED] Qwen4 eval on SVD nightly-20261204.** From Entry 263: test `Qwen/Qwen4-35B-A3B-FP8` with MTP sweep (0,1,2,3) on c1/c4/c8/c16 + greedy-exactness diff. Gate: c1 ≥ 66.9 AND c8 ≥ 427.7 AND greedy-exact. No public config meets all three.
+2. **[CARRY-FORWARD] EC stuck-clock check (t/391208).** Verify which time daemon runs on Spark; if kernel writes RTC, apply chrony + `rtcsync off` workaround in a planned window.
+3. **[WATCH] PR #40099 status clarification.** It has survived 39 days past stale label — monitor for eventual close or re-activation. If closed, Gemma4 structured output gate is permanently blocked in this vLLM generation.
+4. **[WATCH] SVD nightly-20261207 publication.** A Dec 7 nightly may appear later today; if released, check if vLLM version advances past dev249.
+5. **[CARRY-FORWARD]** OTA2610, kernel 7.0.x, driver 580.173.02, thermal t/390958, Qwen4-27B weights — all unchanged.
+
+### Baseline tracking updates applied this run
+
+| Field | Previous | Updated |
+|-------|----------|---------|
+| `Last recon` | 2026-12-06 (Entry 264 — WORTH WATCHING) | 2026-12-07 (Entry 265 — WORTH WATCHING) |
+| `arena_top_fp8_qwen35_tok_s` | 80.27 directly confirmed from cloud (Entry 264) | 80.27 directly confirmed from cloud today (UNCHANGED) |
+| `svd_last_checked_date` | 2026-12-06 (Entry 264) | 2026-12-07 (prebuilt-vllm-current Dec 4 unchanged; prebuilt-flashinfer-current Dec 4 FI 0.7.7 confirmed) |
+| `forum_last_checked_date` | 2026-12-06 EGRESS_BLOCKED (day 57) | 2026-12-07 EGRESS_BLOCKED (day 58), ceiling t/391208 unchanged |
+| `vllm_last_checked_version` | v0.34.0 (Entry 264) | v0.34.0 (unchanged) |
+
+_No changes were made to the running Spark system. This entry is report-and-recommend only._

@@ -20435,3 +20435,63 @@ No new triggers fired. All key metrics unchanged from Entry 264. SVD day 3 witho
 | `vllm_last_checked_version` | v0.34.0 (Entry 264) | v0.34.0 (unchanged) |
 
 _No changes were made to the running Spark system. This entry is report-and-recommend only._
+
+---
+
+## Entry 266 — DGX Spark Recon (2026-12-08)
+**Date:** 2026-12-08
+**Operator:** Claude Code (spark-recon skill) — headless daily run from cloud (remote exec environment; Firestore REST accessible; GitHub API 403; HuggingFace ENOTFOUND from cloud; Forum EGRESS_BLOCKED day 59)
+**Status:** RECON — no changes made to the Spark system
+
+### Overall: WORTH WATCHING
+
+Qwen4-35B-A3B NVFP4 community benchmarks are the main new signal today: multiple GitHub repos published Dec 5-8 show NVFP4 working on newer SVD, with prestonlogan reporting 103 tok/s c1 (DFlash2) and LowKey88 52 tok/s c1 (NVFP4+MTP=4, ~245 tok/s at 8 streams). The 103 tok/s DFlash2 result exceeds production 66.9 at c1, but DFlash2 fails the c8 gate (Entry 080: single-stream optimizer). The LowKey88 MTP route (52 tok/s c1, ~245 tok/s c8) fails both gates. No config clears c1 ≥ 66.9 AND c8 ≥ 427.7 AND greedy-exact. The NVFP4 loader bug (Entry 094) appears resolved in SVD/vLLM 0.35.0rc1. Arena and vLLM stable unchanged. SVD is day 4 without a new nightly.
+
+| Check | Source | Result |
+|-------|--------|--------|
+| 1 Arena | Firestore REST (direct cloud access) — `benchmarks/sub1779297106805` (Stojanovic FP8) + `benchmarks/sub1779495971526` (Atlas NVFP4) | FP8 Qwen3.6 vLLM top **UNCHANGED: 80.27 tok/s** (Stojanovic sub1779297106805, updateTime 2026-11-19T18:22:37Z, recipeCopyCount 235 — no change from Entry 265). Top overall Atlas NVFP4 **UNCHANGED: 218.85 tok/s** (sub1779495971526, updateTime 2026-11-28, recipeCopyCount 180). Ordered collection query returned `{}` (Auth-limited even though direct doc reads work). No new Qwen4-35B-A3B vLLM Arena entries found via WebSearch — community benchmarks exist in GitHub repos but have not been submitted to Arena yet. 10% trigger (>88.30) NOT FIRED. 31.7-week FP8 streak. |
+| 2 vLLM | PyPI vllm/json (confirmed) + WebSearch (GitHub API 403) | **v0.34.0 STILL LATEST** (PyPI confirmed; no v0.34.1 or v0.35.0 stable). No SM121/GB10/SM120/Blackwell content in v0.34.0. PR #40099 (Gemma4 repetition-detection, structured output gate): GitHub API 403 — carry-forward status 39d past stale label (10d past 30-day auto-close window, as of Entry 265). Now 40d past stale. Issue #41063 (DeepGEMM): GitHub API 403 — status unknown (carry-forward: was open as of Entry 265). WebSearch found no v0.35.0 stable or SM121 vLLM release. |
+| 3 SVD | GitHub API 403; Docker Hub tags API (inconclusive — first page showed nightly-20260711 as latest, inconsistent with prior tracking of nightly-20261204 via GitHub release assets) | **Status UNCERTAIN.** Prior tracking (Entry 265): prebuilt-vllm-current = vLLM 0.35.0rc1.dev249.d20261204 (Dec 4), FI 0.7.7-d20261204. Docker Hub first page (page_size=10, ordering=-last_updated) returned only July 2026 tags — API appears stale-cached or the nightlies shifted to GitHub release assets only. Assuming nightly-20261204 carry-forward, **day 4** without a new build. The SVD repo has a `recipes/qwen4-35b-nvfp4.yaml` recipe (from Dec 4) indicating NVFP4 Qwen4 is supported on 0.35.0rc1. |
+| 4 Qwen | WebSearch (HuggingFace ENOTFOUND from cloud) | **No new official Qwen models.** Qwen4-35B-A3B/FP8 (released Dec 4) remain latest official weights. Qwen4-27B: NO open weights — DataLearner Oct 22 date is unreliable (their own text says no weights published). **NEW this entry:** Multiple community GitHub repos appeared Dec 5-8 showing Qwen4-35B-A3B NVFP4 running on DGX Spark: (1) prestonlogan/Qwen4-35B-Single-DGX-Spark: **103 tok/s c1** (DFlash2 speculative, 109 tok/s code, 288 tok/s total / 8 streams); (2) LowKey88/Qwen4-35B-A3B-NVFP4-DGX-Spark: 27→52 tok/s NVFP4+MTP=4, ~245 tok/s at 8 streams; (3) struxoje/vllm-qwen4-dgx-spark: NVFP4 recipe; (4) tonyd2wild/Qwen4-35B-A3B-DGX-Spark: FP8+MTP sweep; (5) orcarouter blog: "FP8 Works, NVFP4 Fails" (older, pre-nightly-20261204?). NVFP4 loader bug (Entry 094 KeyError) appears resolved in vLLM 0.35.0rc1 — HOWTOs working. No `nvidia/Qwen4-35B-A3B-NVFP4` official NVIDIA checkpoint yet. |
+| 5 Forum | 719.json: **EGRESS_BLOCKED (day 59)**. 721.json: not JSON. WebSearch fallback. | No thread IDs retrieved (forum ENOTFOUND). WebSearch found new Qwen4 HOWTO threads above old ceiling t/391208: "[HOWTO] Qwen4-35B-A3B on DGX Spark with NVFP4 KV cache, 1M context and MTP" (Dec 6), "Hybrid DFlash speculative decoding variant" (Dec 5), "TTS stack for GB10" (Dec 6). Thread IDs unknown — cannot update ceiling ID reliably. t/391208 EC stuck-clock, t/391204 Qwen4 FP8 carry-forward items unchanged. |
+
+### Cross-Correlated Findings
+
+1. **Checks 4+5 — Qwen4-35B-A3B NVFP4 ecosystem maturing rapidly.** Multiple independent GitHub repos AND new Forum HOWTO threads (Dec 5-6) confirm NVFP4 path is working on SVD 0.35.0rc1. High confidence: NVFP4 loader bug (Entry 094 `KeyError: layers.0.mlp.experts.w2_input_scale`) is resolved. The AEON/SVD eval target from Entry 263 carry-forward is now achievable.
+
+2. **Checks 1+4 — No Arena Qwen4 submissions yet, community c8 below gate.** Best community configs: DFlash2 103 tok/s c1 / ~36 tok/s per stream at c8 (DFlash2 fails c8 gate, consistent with Entry 080 DFlash rejection on Qwen3.6). NVFP4+MTP=4 at 52 tok/s c1 / ~245 tok/s at c8 — fails both gates (c1 < 66.9; c8 < 427.7). No public config clears all three gates.
+
+3. **Checks 2+3 — Both GitHub API and Docker Hub inconclusive on SVD/vLLM status.** API blocked in cloud environment. Prior tracking (GitHub release asset method) had nightly-20261204 as latest; carry-forward assumed, day 4 of CI gap. SVD's Qwen4 NVFP4 recipe in the Dec 4 build confirms the target platform is ready.
+
+4. **Check 2 — PR #40099 persisting past stale.** Now 40 days past stale label (11 days past 30-day auto-close window). Still cannot confirm open/closed status (GitHub API blocked). No action impact unless it closes.
+
+### Triggered Alerts
+
+| Trigger | Result |
+|---------|--------|
+| `arena \| fp8 Qwen3.6 single-node > 88.30` | NOT FIRED — 80.27 directly confirmed |
+| `vllm_release \| SM121/SM120/Blackwell/GB10/sm_12/arch-guard` | NOT FIRED — v0.34.0 unchanged, no new stable |
+| `svd \| new prebuilt vllm version` | UNKNOWN — GitHub API blocked; Docker Hub inconclusive; nightly-20261204 assumed carry-forward (day 4) |
+| `huggingface \| Qwen4 (35B OR 27B) weights` | NOT FIRED — Qwen4-35B already fired Entry 261; Qwen4-27B still no weights |
+| `forum \| new Qwen4/perf result above prod` | PARTIAL — 103 tok/s c1 DFlash2 exceeds prod c1 gate (66.9) but fails c8 gate (288/8=36 vs 427.7); NVFP4+MTP 52 tok/s c1 also below gate; classified WATCH-level, not full ACTION |
+
+### Recommendations
+
+1. **[CARRY-FORWARD — ACTION NEEDED] Qwen4 eval on SVD nightly-20261204.** Community data now provides calibration targets: (a) NVFP4+MTP=4 path: LowKey88 reports 52 tok/s c1, ~245 tok/s at 8 streams — below both gates; (b) DFlash2 path: prestonlogan reports 103 tok/s c1, ~36/stream at c8 — same failure mode as Entry 080 on Qwen3.6. Test FP8+MTP sweep (0,1,2,3) first, then NVFP4+MTP if SVD confirms NVFP4 Qwen4 load. Gate: c1 ≥ 66.9 AND c8 ≥ 427.7 AND greedy-exact. SVD `recipes/qwen4-35b-nvfp4.yaml` is the reference recipe.
+2. **[CARRY-FORWARD] EC stuck-clock check (t/391208).** Unchanged.
+3. **[WATCH] PR #40099 — now 40d past stale.** GitHub API blocked; check manually when available. Auto-close anomaly may resolve.
+4. **[WATCH] SVD nightly-20261208.** Day 4 of CI gap from nightly-20261204. A Dec 8 build is expected; if released, check if vLLM advances past dev249. SVD GitHub releases are the authoritative source (not Docker Hub).
+5. **[NEW WATCH] Forum Qwen4 NVFP4 threads.** New HOWTO threads Dec 5-6 above ceiling — thread IDs needed to update ceiling. Direct forum access blocked; use WebSearch with thread title for follow-up.
+6. **[CARRY-FORWARD]** OTA2610, kernel 7.0.x, driver 580.173.02, thermal t/390958, Qwen4-27B weights, PR #39138 (Gemma4 PR#1) — all unchanged.
+
+### Baseline tracking updates applied this run
+
+| Field | Previous | Updated |
+|-------|----------|---------|
+| `Last recon` | 2026-12-07 (Entry 265 — WORTH WATCHING) | 2026-12-08 (Entry 266 — WORTH WATCHING) |
+| `arena_top_fp8_qwen35_tok_s` | 80.27 directly confirmed (Entry 265) | 80.27 directly confirmed UNCHANGED (Stojanovic sub1779297106805, updateTime 2026-11-19, recipeCopyCount 235) |
+| `svd_last_checked_date` | 2026-12-07 (Entry 265) | 2026-12-08 (GitHub API blocked; Docker Hub inconclusive; nightly-20261204 carry-forward assumed, day 4) |
+| `forum_last_checked_date` | 2026-12-07 EGRESS_BLOCKED (day 58), ceiling t/391208 | 2026-12-08 EGRESS_BLOCKED (day 59), new Qwen4 threads Dec 5-6 above ceiling, IDs unknown |
+| `vllm_last_checked_version` | v0.34.0 (Entry 265) | v0.34.0 (unchanged, PyPI confirmed) |
+
+_No changes were made to the running Spark system. This entry is report-and-recommend only._

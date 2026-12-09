@@ -20495,3 +20495,63 @@ Qwen4-35B-A3B NVFP4 community benchmarks are the main new signal today: multiple
 | `vllm_last_checked_version` | v0.34.0 (Entry 265) | v0.34.0 (unchanged, PyPI confirmed) |
 
 _No changes were made to the running Spark system. This entry is report-and-recommend only._
+
+---
+
+## Entry 267 — DGX Spark Recon (2026-12-09)
+**Date:** 2026-12-09
+**Operator:** Claude Code (spark-recon skill) — headless daily run from cloud (remote exec environment; Firestore REST accessible; GitHub API 403; Forum EGRESS_BLOCKED day 60)
+**Status:** RECON — no changes made to the Spark system
+
+### Overall: WORTH WATCHING
+
+**Main signal:** vLLM v0.35.0 released on 2026-12-08 (yesterday), the first stable release since v0.34.0 (Nov 16). It contains SM120/SM121 MSA backend additions for FlashInfer (#66018, MiniMax-M3-specific) and SM12x small-M GEMMs for Inkling 2 (#69021, #69168) — these are model-specific, not general DGX Spark/GB10 improvements. GB10 is not explicitly mentioned in release notes. PR #52708 (SM121 official build targets) merge status remains UNCONFIRMED (GitHub API blocked). Arena FP8 baseline confirmed UNCHANGED at 80.27 (32-week streak). Atlas doc touched Dec 8 (admin update), performance 218.85 unchanged. SVD is now day 5 without a new nightly — a nightly-20261209 based on v0.35.0 is likely imminent. Qwen4-27B still no weights. Forum EGRESS_BLOCKED.
+
+| Check | Source | Result |
+|-------|--------|--------|
+| 1 Arena | Firestore REST (direct cloud access) — sub1779297106805 (Stojanovic FP8) + sub1779495971526 (Atlas NVFP4) | FP8 Qwen3.6 vLLM top **UNCHANGED: 80.27 tok/s** (Stojanovic sub1779297106805, updateTime 2026-11-19T18:22:37Z, recipeCopyCount 235 — no change). Note: Stojanovic entry uses DFlash speculative (z-lab/Qwen3.6-35B-A3B-DFlash, 8 tokens), runtime vllm-node-tf5. Atlas NVFP4 top: **218.85 tok/s performance UNCHANGED** (sub1779495971526, recipeCopyCount 180 UNCHANGED) but updateTime changed to **2026-12-08T23:34:41.164559Z** — administrative update on Dec 8, no perf change. Poveda (sub1779355441218) not read today (Firestore collection query returns `{}`; direct doc assumed carry-forward 118.91). 10% trigger (>88.30) NOT FIRED. 32-week FP8 streak. |
+| 2 vLLM | PyPI vllm/json (confirmed) | **v0.35.0 RELEASED 2026-12-08** (wheels uploaded ~11:12 UTC, aarch64+x86_64). No pre-release suffix — full stable release. Key SM12x content: FlashInfer MSA backend for SM90+SM120/SM121 (#66018, MiniMax-M3/M3.1 specific); Inkling 2 SM120/SM12x small-M GEMMs (#69021, #69168). **GB10/DGX Spark NOT explicitly mentioned.** Default CUDA build moves to 13.2.1; FlashInfer 0.7.6.post1 (note: SVD nightly-20261204 already had FI 0.7.7 — SVD was ahead); Python 3.14 default in Docker images. PR #52708 (SM121 in published build targets): **merge status unconfirmed** (GitHub API 403). PR #40099 (Gemma4): 41d past stale label — carry-forward OPEN+STALE. Issue #41063 (DeepGEMM): GitHub API 403, status unknown. SM12x trigger PARTIAL: SM120/SM121 keyword present but model-specific. |
+| 3 SVD | GitHub API 403; Docker Hub inconclusive (shows stale Jul 2026 tags) | **Status UNCERTAIN — nightly-20261204 carry-forward assumed, day 5.** Prior tracking (Entry 262 direct confirm): prebuilt-vllm-current = vLLM 0.35.0rc1.dev249.d20261204, FI 0.7.7-d20261204. With v0.35.0 stable released Dec 8, SVD nightly-20261209 is likely imminent (SVD typically tracks upstream stable releases closely). No new recipes or DFlash changes confirmed. |
+| 4 Qwen | WebSearch | **No new official Qwen models.** Qwen4-35B-A3B/FP8 (Dec 4, Apache-2.0) still latest. Qwen4-27B: **NO open weights** — HF Transformers code uses it as an example checkpoint name but no actual weights published (confirmed by multiple sources Dec 8). No new Qwen3.7/3.9 or other ~30-40B MoE models from other labs detected. Community benchmarks unchanged from Entry 266 (prestonlogan 103 tok/s c1 DFlash2, LowKey88 52 tok/s c1 NVFP4+MTP=4 — both fail c8 gate). |
+| 5 Forum | EGRESS_BLOCKED (day 60) — forums.developer.nvidia.com ENOTFOUND | 719.json and 721.json both unreachable. No new thread IDs retrieved. WebSearch found no new DGX Spark Forum threads above known ceiling. Carry-forward: ceiling t/391208 (EC stuck-clock), t/391204 (Qwen4 FP8), Qwen4 HOWTO threads Dec 5-6 above ceiling with unknown IDs. |
+
+### Cross-Correlated Findings
+
+1. **Checks 2+3 — vLLM v0.35.0 stable + SVD nightly lag.** v0.35.0 released Dec 8; SVD nightly-20261204 (day 5) was based on the 0.35.0rc1.dev249 pre-release. SVD nightly-20261209 likely to appear today or tomorrow, incorporating v0.35.0 stable or a later dev build. If PR #52708 merged into v0.35.0, official SM121 wheels would be available for the first time — high-value confirmation needed.
+
+2. **Checks 1+2 — Arena static despite new vLLM stable.** No new Arena benchmarks for Qwen4 or Qwen3.6 on v0.35.0. The 32-week FP8 streak continues. The Atlas doc admin touch Dec 8 may indicate backend maintenance; performance did not change.
+
+3. **Checks 1+4 — Qwen4 community c8 still below gate.** No new community benchmarks above Entry 266 high-water mark. Best public result: 103 tok/s c1 DFlash2 (fails c8 gate), 52 tok/s c1 NVFP4+MTP=4 (~245 tok/s c8, fails both gates). No NVIDIA-official `nvidia/Qwen4-35B-A3B-NVFP4` checkpoint yet.
+
+4. **Checks 2+5 — vLLM SM12x content, no Forum confirmation.** Forum EGRESS_BLOCKED prevents checking community reaction to v0.35.0 SM12x inclusions. DGX Spark community likely discussing this in the Dec 5-8 threads above ceiling.
+
+### Triggered Alerts
+
+| Trigger | Result |
+|---------|--------|
+| `arena \| fp8 Qwen3.6 single-node > 88.30` | NOT FIRED — 80.27 directly confirmed UNCHANGED |
+| `vllm_release \| SM121/SM120/Blackwell/GB10/sm_12/arch-guard` | PARTIAL — v0.35.0 contains SM120/SM121 keyword (#66018 FI MSA backend, #69021/#69168 Inkling 2 GEMMs) but model-specific, not general GB10/DGX Spark; PR #52708 (SM121 build targets) merge status unconfirmed |
+| `svd \| new prebuilt vllm version` | NOT FIRED (GitHub API blocked) — nightly-20261204 carry-forward (day 5); new nightly likely imminent post-v0.35.0 |
+| `huggingface \| Qwen4 (35B OR 27B) weights` | NOT FIRED — Qwen4-27B still no weights; Qwen4-35B already fired Entry 261 |
+| `forum \| new Qwen4/perf result above prod` | NOT FIRED — EGRESS_BLOCKED; no new high-perf results via WebSearch |
+
+### Recommendations
+
+1. **[CARRY-FORWARD — ACTION NEEDED] Qwen4 eval on SVD nightly.** Gate: c1 ≥ 66.9 AND c8 ≥ 427.7 AND greedy-exact. Await SVD nightly-20261209 (likely today/tomorrow post-v0.35.0 release); then run FP8+MTP sweep (0,1,2,3) on c1/c4/c8/c16. SVD `recipes/qwen4-35b-nvfp4.yaml` is the reference recipe.
+2. **[NEW WATCH] vLLM v0.35.0 SM121 build target (PR #52708).** Confirm merge status when GitHub API access is available. If merged, official SM121 wheels are published for the first time — may simplify production upgrade path away from SVD dependency. Check v0.35.0 assets for a `cp312-sm121` wheel.
+3. **[WATCH] SVD nightly-20261209.** With v0.35.0 stable released Dec 8, the next SVD nightly is likely Dec 9-10. Check vLLM version advance past dev249 and FlashInfer version (SVD was at 0.7.7; upstream v0.35.0 ships 0.7.6.post1 — SVD may diverge).
+4. **[CARRY-FORWARD] EC stuck-clock check (t/391208).** Unchanged.
+5. **[WATCH] PR #40099 — 41d past stale label.** Carry-forward; check manually when GitHub API accessible.
+6. **[CARRY-FORWARD]** OTA2610, kernel 7.0.x, driver 580.173.02, thermal t/390958, Qwen4-27B weights, PR #39138 (Gemma4 PR#1) — all unchanged.
+
+### Baseline tracking updates applied this run
+
+| Field | Previous | Updated |
+|-------|----------|---------|
+| `Last recon` | 2026-12-08 (Entry 266 — WORTH WATCHING) | 2026-12-09 (Entry 267 — WORTH WATCHING) |
+| `arena_top_fp8_qwen35_tok_s` | 80.27 directly confirmed UNCHANGED (Entry 266) | 80.27 directly confirmed UNCHANGED (Stojanovic sub1779297106805, updateTime 2026-11-19, recipeCopyCount 235); Atlas updateTime admin-touched 2026-12-08 but perf 218.85/count 180 UNCHANGED |
+| `svd_last_checked_date` | 2026-12-08 (GitHub API blocked; nightly-20261204 carry-forward, day 4) | 2026-12-09 (GitHub API blocked; nightly-20261204 carry-forward, day 5; SVD nightly-20261209 likely imminent post v0.35.0 stable) |
+| `forum_last_checked_date` | 2026-12-08 EGRESS_BLOCKED (day 59) | 2026-12-09 EGRESS_BLOCKED (day 60), ceiling t/391208 unchanged |
+| `vllm_last_checked_version` | v0.34.0 (Entry 266) | **v0.35.0** (new stable, released 2026-12-08; SM120/SM121 content present but model-specific; PR #52708 SM121 build target merge status unconfirmed) |
+
+_No changes were made to the running Spark system. This entry is report-and-recommend only._

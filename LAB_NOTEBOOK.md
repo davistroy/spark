@@ -21166,3 +21166,57 @@ The actual root cause is duller and worse: **`spark.concurrency: 32` was justifi
 - The 116 pre-existing unit-test failures were not investigated. They are not mine, but a repo failing 116 unit tests has no working regression signal, which is why the stash-and-compare was necessary to prove anything at all.
 - The repo could not be fully exercised here: it targets the Windows laptop and has no venv on this VM. I built a scratch venv (`aiohttp httpx pyyaml pytest chardet faker jsonschema numpy rich tqdm ijson`); `test_stage_2_boundary.py` and `test_stage_A_ingestion.py` still could not collect (missing `bs4`/`blingfire`) and were excluded — neither touches anything I changed.
 - No pipeline run was performed against the Spark.
+
+---
+
+## Entry 278 — DGX Spark Recon (2026-12-10)
+**Date:** 2026-12-10
+**Operator:** Claude Code (spark-recon skill) — headless daily run from cloud (remote exec environment; Arena EGRESS_BLOCKED; GitHub API 403; Forum EGRESS_BLOCKED day 61)
+**Status:** RECON — no changes made to the Spark system
+
+### Overall: WORTH WATCHING
+
+**Main signal:** No new stable vLLM release (v0.35.0 carry-forward from Dec 8). SVD CI gap extends to day 6 (nightly-20261204 still latest; nightly-20261209/210 not found). Forum EGRESS_BLOCKED but WebSearch surfaced **NEW thread above ceiling: t/391684** "Qwen4-35B-A3B on one DGX Spark: 354 tok/s at c10, 106 tok/s @100K (stock vLLM + DFlash2, Rust frontend)" — DFlash2 fails c8 production gate by Entry 080 precedent. Arena assumed UNCHANGED (EGRESS_BLOCKED; FP8 32+ week streak). No new Qwen4-27B weights. Qwen4 FP8 pending eval (77 tok/s c1 from t/391204) carry-forward.
+
+| Check | Source | Result |
+|-------|--------|--------|
+| 1 Arena | Firestore REST (EGRESS_BLOCKED); WebSearch | Arena spark-arena.com: **EGRESS_BLOCKED** (DNS ENOTFOUND) — day 32+ from cloud. Carry-forward: FP8 Qwen3.6 **80.27 tok/s** (Stojanovic sub1779297106805, last directly confirmed 2026-12-06 Entry 264), Poveda NVFP4 **118.91 tok/s**, Atlas DFlash **218.85 tok/s** (admin-touched 2026-12-08, perf unchanged). WebSearch: no new Qwen4-35B-A3B Arena entries found. Qwen3.8-27B 60.6 tok/s entry found on Spark Arena (below prod 66.9 — different model, not relevant to prod gate). 10% trigger (>88.30) **NOT FIRED**. 32+ week FP8 streak. |
+| 2 vLLM | GitHub releases API (accessible) | **v0.35.0 carry-forward** (released 2026-12-08, no new stable release today). v0.35.0 SM12x content confirmed: FlashInfer MSA backend for SM120/SM121 (#66018, MiniMax-M3 specific); Inkling 2 Small/Mini model support with SM12x GEMMs (#69021, #69168). **GB10/SM121 NOT explicitly in release notes for general workloads.** GitHub tags API 403; PR #40099 (Gemma4) state unknown (40+ days past stale label carry-forward); Issue #41063 (DeepGEMM) state unknown (GitHub API 403). SM12x keyword in v0.35.0 but model-specific — no general DGX Spark improvement confirmed. |
+| 3 SVD | GitHub releases API (accessible); GitHub tags 403; WebSearch | prebuilt-vllm-current and prebuilt-flashinfer-current both dated **2026-12-04T15:17Z** — carry-forward **day 6**. vLLM: 0.35.0rc1.dev249+gf28af7259.d20261204.cu130. FI: 0.7.7-d20261204. **No nightly-20261209 or nightly-20261210 found** (GitHub tags 403; Docker Hub stale cached Aug 2026; WebSearch negative). Day 6 CI gap — approaching unusual threshold (prior gaps: 3-day common; 7–11 day gaps observed Oct-Nov). No new recipes or DFlash changes detected. |
+| 4 Qwen | WebSearch | **No new official Qwen models.** Qwen4-27B: still NO open weights. No Qwen3.7. Community Qwen4-35B-A3B benchmarks (new data from WebSearch): (a) **t/391684 DFlash2**: 106 tok/s @100K context single-stream, 354 tok/s at c10 — DFlash2 fails c8 gate (Entry 080: DFlash c8 −16.8%); (b) prestonlogan DFlash2: 103 tok/s c1, 288 tok/s c8 → fails c8 gate (carry-forward Entry 265); (c) LowKey88 NVFP4+MTP: ~52 tok/s c1, ~245 tok/s c8 → fails both gates; (d) t/391204 FP8+MTP: 77 tok/s c1 → pending greedy-exact eval on SVD (carry-forward Entry 263). **No Qwen4 config clears production gate** (c1 ≥ 66.9 AND c8 ≥ 427.7 greedy-exact). |
+| 5 Forum | EGRESS_BLOCKED (day 61) — forums.developer.nvidia.com ENOTFOUND | 719.json and 721.json both unreachable. **WebSearch found NEW thread above ceiling: t/391684** "Qwen4-35B-A3B on one DGX Spark: 354 tok/s at c10, 106 tok/s @100K, with anti-loop sampling on (stock vLLM image + DFlash2, Rust frontend)" — ID 391684 > prior ceiling 391208. **New ceiling: t/391684.** No new perf/driver/firmware/SM121 alerts found. |
+
+### Cross-Correlated Findings
+
+1. **Checks 4+5 — Qwen4-35B-A3B DFlash2 above-ceiling thread.** t/391684 (forum, NEW) + prestonlogan (GitHub, Entry 265) both show Qwen4-35B-A3B DFlash2 at ~100-106 tok/s single-stream and 288-354 tok/s multi-stream — consistent with each other. DFlash2 passes c1 gate (>70.3) but fails c8 by the same mechanism as DFlash on Qwen3.6 (Entry 080: c8 −16.8%). No new information changes the c8 verdict; DFlash2 remains a single-stream optimizer only.
+
+2. **Checks 2+3 — SVD day 6 gap vs. v0.35.0 stable.** v0.35.0 released Dec 8; SVD nightly-20261204 (day 6) predates it. SVD nightly-20261209/210 likely imminent. If PR #52708 (SM121 official build targets) merged into v0.35.0 and SVD picks it up, official SM121 wheels would be available for the first time.
+
+### Triggered Alerts
+
+| Trigger | Result |
+|---------|--------|
+| `arena \| fp8 Qwen3.6 single-node > 88.30` | NOT FIRED — 80.27 carry-forward (EGRESS_BLOCKED; last confirmed Dec 6) |
+| `vllm_release \| SM121/SM120/Blackwell/GB10/sm_12/arch-guard` | CARRY-FORWARD PARTIAL — v0.35.0 SM12x content (model-specific, not general GB10; no new release) |
+| `svd \| new prebuilt vllm version` | NOT FIRED — nightly-20261204 carry-forward day 6; CI gap above normal threshold |
+| `huggingface \| Qwen4 (35B OR 27B) weights` | NOT FIRED — Qwen4-27B still no weights; Qwen4-35B already fired Entry 261 |
+| `forum \| new Qwen4/perf result above prod` | NOT FIRED — t/391684 DFlash2 fails c8 gate; no config clears production standard |
+
+### Recommendations
+
+1. **[CARRY-FORWARD — ACTION NEEDED] Qwen4 eval on SVD nightly.** Gate: c1 ≥ 66.9 AND c8 ≥ 427.7 AND greedy-exact. Await new SVD build (day 6 gap; nightly-20261209+ likely this week); then run FP8+MTP sweep (0,1,2,3) on c1/c4/c8/c16. The 77 tok/s c1 FP8+MTP result (t/391204) is the closest to passing — test with greedy-exact sampling to validate.
+2. **[NEW] Forum t/391684 — Qwen4 DFlash2.** New thread above ceiling confirms DFlash2 at ~106 tok/s single-stream @100K context; does not change multi-stream production recommendation. Keep on radar if workload shifts to pure-c1 interactive.
+3. **[WATCH] SVD nightly build.** Day 6 gap — check tomorrow. Prior longest gaps this cycle were ~11 days (Oct-Nov); 15+ would be anomalous. Nightly-20261209+ likely by Dec 11.
+4. **[CARRY-FORWARD] vLLM PR #52708** (SM121 official build targets) merge confirmation pending GitHub API access.
+5. **[CARRY-FORWARD]** OTA2610, kernel 7.0.x, driver 580.173.02, thermal t/390958, Qwen4-27B weights, PR #39138, PR #40099 — all unchanged.
+
+### Baseline tracking updates applied this run
+
+| Field | Previous | Updated |
+|-------|----------|---------|
+| `Last recon` | 2026-12-09 (Entry 267 — WORTH WATCHING) | 2026-12-10 (Entry 278 — WORTH WATCHING) |
+| `svd_last_checked_date` | nightly-20261204 carry-forward day 5 (Entry 267) | **nightly-20261204 carry-forward day 6** — no nightly-20261209/210 found |
+| `forum_last_checked_date` | 2026-12-09 EGRESS_BLOCKED day 60, ceiling t/391208 | 2026-12-10 EGRESS_BLOCKED day 61; **NEW ceiling t/391684** (Qwen4-35B-A3B DFlash2 thread) |
+| `arena_top_fp8_qwen35_tok_s` | 80.27 (last confirmed Dec 6, Entry 264) | Carry-forward 80.27 (EGRESS_BLOCKED today; 32+ week streak) |
+
+_No changes were made to the running Spark system. This entry is report-and-recommend only._

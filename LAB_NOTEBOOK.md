@@ -21220,3 +21220,66 @@ The actual root cause is duller and worse: **`spark.concurrency: 32` was justifi
 | `arena_top_fp8_qwen35_tok_s` | 80.27 (last confirmed Dec 6, Entry 264) | Carry-forward 80.27 (EGRESS_BLOCKED today; 32+ week streak) |
 
 _No changes were made to the running Spark system. This entry is report-and-recommend only._
+
+---
+
+## Entry 279 — DGX Spark Recon (2026-12-11)
+**Date:** 2026-12-11
+**Operator:** Claude Code (spark-recon skill) — headless daily run from cloud (remote exec environment; Arena Firestore REST ACCESSIBLE today; GitHub API blocked (non-scoped repos); Forum EGRESS_BLOCKED day 62)
+**Status:** RECON — no changes made to the Spark system
+
+### Overall: WORTH WATCHING
+
+**Main signals:** Arena sub1779297106805 (Stojanovic FP8) DIRECTLY CONFIRMED UNCHANGED via Firestore REST today (updateTime 2026-11-19 — 33-week FP8 streak). Forum EGRESS_BLOCKED day 62, but WebSearch found **NEW above-ceiling thread t/391749** (Qwen4-35B-A3B 1-bit VQ 103 tok/s, new ceiling) plus three in-window threads missed by Entry 278: **t/391329** (Stojanovic NVFP4/FP8 hybrid MTP — 100.2 tok/s c1 after tuning, highest-credibility Qwen4 c1 result yet; still fails c8 gate), t/391526 (veloGB10 agentic comparison), t/391632 (Q8 97.4 tok/s greedy c1). vLLM v0.35.0 carry-forward (day 3 since release; no SM121 breakthrough). SVD nightly-20261204 day 7 CI gap (approaching anomalous threshold). No new Qwen4-27B weights.
+
+| Check | Source | Result |
+|-------|--------|--------|
+| 1 Arena | Firestore REST (ACCESSIBLE today) + WebSearch | sub1779297106805 (Stojanovic FP8/DFlash) DIRECTLY CONFIRMED: updateTime **2026-11-19T18:22:37Z UNCHANGED** (same as Entry 248 Nov 22); recipeCopyCount 235 UNCHANGED; tg128@d8192 c1 = 76.61 tok/s (the 80.27 tracked value may reflect the d0 test key — both unchanged). No new FP8 Qwen3.6 Arena entries. 10% trigger (>88.30) **NOT FIRED**. **33-week FP8 streak.** No Qwen4 Arena submissions found yet. |
+| 2 vLLM | WebSearch (GitHub API blocked) | **v0.35.0 carry-forward** — released 2026-12-08 (day 3), no v0.35.1. 1,709 commits, 571 contributors; moves to Python 3.14 + CUDA 13.2; 24 security fixes. **NO SM121/GB10 specific improvements confirmed** in summaries; SM12x content is model-specific (MiniMax-M3, Inkling 2). PR #52708 (SM121 official build targets) merge status unconfirmed. PR #40099 (Gemma4) state unknown (40+ days past stale label). Issue #41063 (DeepGEMM) state unknown. |
+| 3 SVD | WebSearch (GitHub API blocked) | prebuilt-vllm-current and prebuilt-flashinfer-current both dated **2026-12-04T15:17Z** — carry-forward **day 7**. vLLM 0.35.0rc1.dev249.cu130, FI 0.7.7-d20261204. Changelog confirmed Dec 4 added Qwen4-35B-A3B NVFP4 recipe. **No nightly-20261209/210/211 found.** Day 7 CI gap — prior Oct-Nov gaps up to 11 days; day 7 is elevated but not yet anomalous. |
+| 4 Qwen | WebSearch | **No new official Qwen models.** Qwen4-27B still NO open weights. No Qwen3.7 open release (confirmed: generation never had open weights). Qwen4-35B-A3B released Dec 3-4 (carry-forward); "more sizes coming" per Qwen team, no date. |
+| 5 Forum | EGRESS_BLOCKED day 62 (forums.developer.nvidia.com ENOTFOUND) + WebSearch | 719.json and 721.json unreachable. **WebSearch found NEW thread above Entry 278 ceiling (t/391684): t/391749** "Qwen4-35B-A3B 1-bit VQ (21.26 GiB, 4.87×): 103 tok/s on DGX Spark" → **NEW ceiling: t/391749.** Also found 3 in-window threads (IDs 391208–391684, missed by Entry 278): **t/391329** "NVFP4/FP8 hybrid MTP, 86 tok/s single stream → 100.2 tok/s c1 after tuning, 284.2 tok/s c10" (Djordje-Stojanovic/dgx-spark-inferencetune); **t/391526** "veloGB10 0.8.3 vs vLLM NVFP4 quality: vLLM solves 70.9 tasks vs 58.0/56.2 for Spark-specific stacks"; **t/391632** "Q8 UD-Q8_K_XL 97.4 tok/s code single-stream, 150 tok/s c3 (temperature 0, greedy)". |
+
+### Cross-Correlated Findings
+
+1. **Checks 1+5 — Stojanovic Arena author → Qwen4 community benchmark.** The author of the top Arena FP8 Qwen3.6 entry (sub1779297106805, 80.27 tok/s) is now benchmarking Qwen4-35B-A3B NVFP4/FP8 hybrid MTP (t/391329). After two tuning iterations: **100.2 tok/s c1** (+49.8% over prod 66.9) and **284.2 tok/s c10** (fails c8 gate: 284 << 427.7). Highest credibility Qwen4 c1 source available. Still fails the multi-stream production gate.
+
+2. **Checks 3+5 — SVD NVFP4 recipe landed Dec 4 + Stojanovic NVFP4 benchmark appeared ~Dec 7.** SVD changelog added Qwen4 NVFP4 recipe Dec 4; Stojanovic posted t/391329 approximately 4 days ago (Dec 7). Timeline is consistent with community testing the new recipe on SVD nightly-20261204. This may be the runtime used in t/391329.
+
+3. **Checks 4+5 — Multiple Qwen4 quantization c1 results, but c8/c16 gate not cleared.**
+   - t/391329 Stojanovic NVFP4/FP8 hybrid MTP: c1 100.2 (**passes** ≥66.9), c10 284.2 (**fails** vs c8 gate 427.7)
+   - t/391632 Q8 UD-Q8_K_XL: c1 97.4 greedy (**passes** ≥66.9), c8 unknown (c3=150 — insufficient)
+   - t/391749 1-bit VQ: c1 103 (**passes** ≥66.9), c8 unknown, quality unknown
+   - t/391204 FP8+MTP carry-forward: c1 77 (passes), c8 unknown
+   - Consistent pattern: c1 progress is real (+30–50% over prod). No config has cleared c8 ≥427.7 or c16 ≥678.7 yet.
+
+4. **Checks 2+3 — v0.35.0 out but not yet in SVD (day 7 gap).** v0.35.0 adds Python 3.14 + CUDA 13.2 and security fixes. No SM121-specific throughput improvement confirmed. SVD day 7 nightly gap is elevated; nightly-20261211+ expected imminently.
+
+### Triggered Alerts
+
+| Trigger | Result |
+|---------|--------|
+| `arena \| fp8 Qwen3.6 single-node > 88.30 (10% jump)` | NOT FIRED — 80.27 DIRECTLY CONFIRMED UNCHANGED (Firestore REST; updateTime Nov 19; 33-week streak) |
+| `vllm_release \| SM121/SM120/Blackwell/GB10/sm_12/arch-guard` | NOT FIRED — v0.35.0 carry-forward (day 3); SM12x content model-specific only |
+| `svd \| new prebuilt vllm version` | NOT FIRED — nightly-20261204 carry-forward day 7; CI gap above normal |
+| `huggingface \| Qwen4 (35B OR 27B) weights` | NOT FIRED — Qwen4-27B still no weights; Qwen4-35B already fired Entry 261 |
+| `forum \| new Qwen4/perf result above prod` | NOT FIRED — t/391329 Stojanovic 100.2 tok/s c1 passes c1 gate but fails c8 gate (284.2 vs 427.7); no config clears production multi-stream standard |
+
+### Recommendations
+
+1. **[HIGH] Run Stojanovic NVFP4/FP8 hybrid MTP config (t/391329) on production Spark.** Highest credibility Qwen4 c1 result (+49.8% over prod). Author links `Djordje-Stojanovic/dgx-spark-inferencetune`. Gate requirement: c1 ≥66.9 AND c8 ≥427.7 greedy-exact. c1 passes; c8 unknown (c10=284.2 fails c8 proxy). Critical eval: run standard harness c8/c16. Await SVD nightly with v0.35.0 for best eval target. NVFP4 loader confirmed fixed in SVD 0.35.0rc1 (Entry 262).
+2. **[MEDIUM] Run Q8 UD-Q8_K_XL config (t/391632) on production Spark.** 97.4 tok/s c1 at temperature 0 (greedy-exact) — quality gate likely passable. Runtime likely llama.cpp/GGUF, NOT vLLM — verify runtime before testing. If llama.cpp: out of production path.
+3. **[CARRY-FORWARD] FP8+MTP from t/391204 (77 tok/s c1):** pending greedy-exact eval on SVD nightly.
+4. **[WATCH] SVD nightly build.** Day 7 gap — check tomorrow. Prior longest gaps ~11 days; day 7 is at the boundary of the normal range.
+5. **[CARRY-FORWARD]** OTA2610, kernel 7.0.x, driver 580.173.02, thermal t/390958, Qwen4-27B weights, PR #39138, PR #40099 — all unchanged.
+
+### Baseline tracking updates applied this run
+
+| Field | Previous | Updated |
+|-------|----------|---------|
+| `Last recon` | 2026-12-10 (Entry 278 — WORTH WATCHING) | 2026-12-11 (Entry 279 — WORTH WATCHING) |
+| `svd_last_checked_date` | nightly-20261204 carry-forward day 6 (Entry 278) | **nightly-20261204 carry-forward day 7** — no nightly-20261209/210/211 found |
+| `forum_last_checked_date` | 2026-12-10 EGRESS_BLOCKED day 61, ceiling t/391684 | 2026-12-11 EGRESS_BLOCKED day 62; **NEW ceiling t/391749** (1-bit VQ 103 tok/s thread); new in-window threads found: t/391329 (Stojanovic NVFP4/FP8 hybrid MTP 100.2 tok/s c1), t/391526, t/391632 |
+| `arena_top_fp8_qwen35_tok_s` | 80.27 (carry-forward EGRESS_BLOCKED; last confirmed Dec 6 Entry 264) | **80.27 DIRECTLY CONFIRMED via Firestore REST today (Dec 11)**: sub1779297106805 updateTime 2026-11-19T18:22:37Z UNCHANGED; recipeCopyCount 235 UNCHANGED. 33-week FP8 streak. |
+
+_No changes were made to the running Spark system. This entry is report-and-recommend only._

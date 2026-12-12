@@ -21337,3 +21337,70 @@ _No changes were made to the running Spark system. This entry is report-and-reco
 | Stojanovic thread ID | t/391329 (Entry 279 — typo) | **Corrected to t/391368** (confirmed via WebSearch URL) |
 
 _No changes were made to the running Spark system. This entry is report-and-recommend only._
+
+---
+
+## Entry 281 — DGX Spark Recon (2026-12-12, weekly, ubuntu-vm)
+**Date:** 2026-12-12
+**Operator:** Claude Code (spark-recon skill) — headless weekly run from **ubuntu-vm** (direct egress: GitHub API 200, NVIDIA forum JSON 200, Arena Firestore REST 200, HF API 200). First recon in ~2 months with **direct forum access** (cloud runs were EGRESS_BLOCKED, day 63 in Entry 280).
+**Status:** RECON — no changes made to the Spark system. Baseline tracking values NOT updated (headless run; proposed diffs listed below).
+
+### Overall: WORTH WATCHING
+
+Same-day follow-up to Entry 280. Checks 1–3 and 4 are unchanged versus Entry 280. The forum check is new: direct access shows **18 topics since 2026-12-05** and a ceiling of **t/392099** (Entry 280 had t/391749). The strongest new signal is a **Qwen4-35B-A3B NVFP4 path that avoids the MTP-drafter load failure** seen locally on 2026-12-10. It uses RadixArk's NVFP4 checkpoint + the `RadixArk/Qwen4-35B-A3B-Dflash2` drafter. Its reported c8 (~390 tok/s) is still below the production gate (c8 ≥ 427.7).
+
+| Check | Source | Result |
+|-------|--------|--------|
+| 1 Arena | Firestore `benchmarks` REST (415 docs, 379 with a tg128 c1 value) | Top vLLM FP8 Qwen3.6 single-node = **80.27 tok/s, sub1779297106805 UNCHANGED** (updateTime 2026-11-19, recipeCopyCount 235). 10% trigger (>88.30) **NOT FIRED**. Top FP8 Qwen3.6 any runtime: Atlas 172.03 (sub1779640157109, 2026-05-24, unchanged). Top Qwen-35B-class single-node: Atlas NVFP4 218.85 (sub1779495971526, unchanged). Qwen4-35B-A3B single-node top: **150.89** (sub1796764043620, labeled "vLLM" but the recipe is **Infernix** `infernix-serve`, int8 KV, MTP+n-gram — non-portable); **top real-vLLM Qwen4 = 110.14** (sub1796857683673, 2026-12-09: `RadixArk/Qwen4-35B-A3B-NVFP4`, online NVFP4 weight-only targets + FP8 per-channel attn, DFlash2 k=7, `--moe-backend marlin`, `FULL_AND_PIECEWISE` cudagraphs, container `myllmbox/qwen4-35b-a3b-vllm:v1.1`). Only Qwen4 **FP8** entry: 37.81 (sub1796394954220, 2026-12-04). 5 new docs since 2026-12-11; best is Qwen3.6-NVFP4 97.05 (sub1797046654764) — below the 118.91 NVFP4 reference. Overall #1 single-node is still LFM2.5-230M tiny-model entries (not comparable). |
+| 2 vLLM | GitHub releases API | Latest **v0.35.0** (2026-12-08) — no v0.35.1. Same as Entry 280. Classification carried: HIGH-partial (SM120/SM121 MSA backend). |
+| 3 SVD | GitHub releases + commits API | `prebuilt-vllm-current` = **0.35.0rc1.dev845+g465cfbe6c.d20261211.cu130** and `prebuilt-flashinfer-current` = **0.7.8-209c6249-d20261211** — same as Entry 280. Commits since: only daily "Refresh build-time patchsets" (latest `cac2c3a9`, 2026-12-12 10:42Z). Last functional commits: `bd86df80` (Dec 8, NVFP4 FC1 scale as scalar to FlashInfer CUTLASS) and `0238e50c` (Dec 4, Support Qwen4-35B). |
+| 4 Qwen | HF API (Qwen org, sorted by createdAt) + WebSearch | **No new official Qwen models since Qwen4-35B-A3B / -FP8 (2026-12-03).** Qwen4-27B: still no weights (TheNewStack Dec 4: only Transformers-doc references). HF has a flood of community Qwen4-35B-A3B derivatives (GGUF/EXL3/uncensored) — none official. |
+| 5 Forum | 719.json + 721.json (direct, HTTP 200) | 18 topics created 2026-12-05..12; new ceiling **t/392099**. ACTION/INFO items below. |
+
+### Forum items (since 2026-12-05)
+
+- **[ACTION-candidate] t/392099 (Turrican, 2026-12-12)** "Qwen4-35B-A3B NVFP4, plus a converter for fine-tunes, all on eugr's spark-vllm-docker." RadixArk NVFP4 + DFlash2 on the **eugr community image**, one Spark: c1 ~120–135 tok/s (90–175 by text), **c4/c8/c16 ~265/390/540 tok/s aggregate**, prefill 6,100–6,500 tok/s, tool-eval-bench hardmode 93–95/100, 1M ctx 20/20 needles. Also a BF16-fine-tune → RadixArk-NVFP4 converter. vs production gate (c1 ≥ 66.9, c8 ≥ 427.7): **c1 passes (~+80–100%), c8 FAILS (~−9%), c16 −20% vs 678.7.** Same throughput shape as DFlash on Qwen3.6 (Entry 080): big c1 gain, loses at concurrency.
+- **[INFO — hardware reliability] t/391208 (christopher_owen, 2026-12-05, 5 posts)** Stuck GPU clock (500–850 MHz, 10–20 W, cleared only by AC removal) traced to an **EC-mailbox race**: the kernel's RTC write (UEFI `SetTime()`, 0.5–1 s after first NTP sync, then every 11 min) overlaps FF-A/ACPI fan/thermal traffic → EC stops publishing → SoC falls back to 20 W/30 W limits. Seen on 12 Sparks. Host workaround: replace `systemd-timesyncd` with `chrony` and comment out `rtcsync` (keeps STA_UNSYNC set → kernel never writes the RTC). Real fix requested in firmware. Relevant to our EC history (Entry 157, 2026-08-03 power cut). **Not applied** — OS change, needs a decision.
+- **[INFO] t/391819 (2026-12-10)** CUDA 13.5 Update 1 released; release notes claim **up to 3× GEMM on DGX Spark for MXFP8/NVFP4 at large M/N**. One user runs driver **620.73.04** self-installed; stock Spark updates still ship 580.196.07 / CUDA 13.0. Our rule: stay on 580.x — no action.
+- **[INFO] t/391632 + t/391814 (apos1011)** Qwen4-35B-A3B UD-Q8_K_XL on llama.cpp + MTP: 97.4 tok/s c1 code, 44 prose, 150 tok/s across 3 streams. Low concurrency only.
+- **[INFO] t/391996 (jdonoso1, 2026-12-11)** 7-model / 8-deployment GB10 comparison (NVIDIA vLLM 26.10 = v0.31.0 image; Qwen4 on FP8 weights + BF16 KV). Useful methodology reference.
+- **[INFO] t/391957** — a GB10 user on kernel **7.0.0-1025-nvidia** + driver **580.178.04** (data point for the kernel-7.0 hold; no issue reported).
+- **[INFO] t/391711 (37 posts)** December cluster thread; t/391253 (26 posts) "Let's optimize Qwen4-35B-A3B on a single DGX Spark"; t/391526 Qwen4 vLLM-NVFP4 vs veloGB10 vs Infernix quality/speed.
+- SKIP: t/391817 Ling-3.2-Flash (560B/25B active — too large), t/391935 MyDGX dashboard, t/391378 NVIDIA Sync, t/392080/391988 tool-calling/agent prototypes.
+
+### Cross-Correlated Findings
+
+1. **Arena (Check 1) + Forum t/392099 (Check 5) + SVD `0238e50c` (Check 3): RadixArk NVFP4 + DFlash2 is the working Qwen4 path.** Two independent sources (Arena 110.14 c1 on a custom vLLM image; forum ~120–135 c1 on the eugr image). This path does not use the MTP drafter that failed locally at load (`lm_head.weight_scale`, local-inference-lab NVFP4, Entry 280f in the un-merged local notebook). Both sources show the DFlash pattern: strong c1, weak c8+.
+2. **Entry 280 Rec #1 vs local Entry 279 (not yet on origin/main).** Entry 280 (cloud) recommends a Qwen4 FP8+MTP sweep on nightly-20261211. The local operator notebook (in an unfinished rebase on ubuntu-vm) records that **eugr vLLM 0.35 was REJECTED for production on 2026-12-10 (c8 −21.8% vs same-night control)**. Any 0.35-based eval inherits that c8 handicap. Arena's only Qwen4 FP8 entry (37.81 c1) also suggests FP8 is not the fast Qwen4 path on vLLM today.
+3. **Forum t/391208 + Entry 157 (EC power cut).** Both are EC-side failures with no OS-visible signal. The rtcsync workaround is cheap and reversible, but it is an OS change on production.
+
+### Triggered Alerts
+
+| Trigger | Result |
+|---------|--------|
+| `arena \| fp8 Qwen3.6 single-node > 88.30` | NOT FIRED — 80.27 unchanged |
+| `vllm_release \| SM121/SM120/Blackwell/GB10` | CARRY-FORWARD (v0.35.0, Entry 280) — no new release |
+| `svd \| new prebuilt vllm version` | NOT FIRED — same nightly-20261211 as Entry 280 |
+| `huggingface \| Qwen4 (35B OR 27B) weights` | NOT FIRED — 27B still absent; 35B already fired (Entry 261) |
+| `forum \| new Qwen4/perf result above prod` | PARTIAL — t/392099 beats prod at c1, fails c8 gate |
+
+### Recommendations
+
+1. **[MEDIUM] If a Qwen4 eval runs, use RadixArk NVFP4 + DFlash2 as the candidate,** and measure c8/c16 first. Reported c8 ~390 is below the 427.7 gate. Treat it as a c1-latency option (same as DFlash on Qwen3.6, Entry 080). Do not adopt for the shared endpoint without a c8 pass.
+2. **[MEDIUM] Reconcile Entry 280 Rec #1 with the local 0.35 rejection** before spending a window on a 0.35-based sweep.
+3. **[LOW — decision needed] Evaluate the t/391208 chrony/no-rtcsync workaround** for the stuck-clock EC race. Reversible OS change on the production box; needs user approval.
+4. **[CARRY-FORWARD]** Qwen4-27B weights watch; stay on driver 580.x (CUDA 13.5 / driver 620 not supported path); kernel 7.0.x hold.
+
+### Proposed baseline tracking updates (NOT applied — headless run, needs user confirmation)
+
+| Field | Current | Proposed |
+|-------|---------|----------|
+| `arena_top_fp8_qwen35_tok_s` | 80.27 | 80.27 (re-confirmed 2026-12-12 Entry 281; no change) |
+| `arena_top_fp8_qwen35_entry` | sub1779297106805 | unchanged |
+| `arena_top_overall_tok_s` / `_entry` | 218.85 Atlas NVFP4 (sub1779495971526) | unchanged for Qwen-35B class (LFM2.5-230M tiny models top the raw list, not comparable) |
+| `vllm_last_checked_version` | v0.35.0 (Entry 280) | v0.35.0 (re-checked 2026-12-12) |
+| `svd_last_checked_date` | nightly-20261211 (Entry 280) | 2026-12-12 — nightly-20261211 unchanged; last commit `cac2c3a9` (patchset refresh) |
+| `forum_last_checked_date` | 2026-12-12 EGRESS_BLOCKED, ceiling t/391749 | **2026-12-12 direct access (ubuntu-vm), ceiling t/392099** |
+| new: Qwen4 vLLM top (suggested field) | — | 110.14 c1 (sub1796857683673, RadixArk NVFP4 + DFlash2) |
+
+_No changes were made to the running Spark system. This entry is report-and-recommend only._

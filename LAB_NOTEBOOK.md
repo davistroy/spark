@@ -21283,3 +21283,57 @@ _No changes were made to the running Spark system. This entry is report-and-reco
 | `arena_top_fp8_qwen35_tok_s` | 80.27 (carry-forward EGRESS_BLOCKED; last confirmed Dec 6 Entry 264) | **80.27 DIRECTLY CONFIRMED via Firestore REST today (Dec 11)**: sub1779297106805 updateTime 2026-11-19T18:22:37Z UNCHANGED; recipeCopyCount 235 UNCHANGED. 33-week FP8 streak. |
 
 _No changes were made to the running Spark system. This entry is report-and-recommend only._
+
+---
+
+## Entry 280 — DGX Spark Recon (2026-12-12)
+**Date:** 2026-12-12
+**Operator:** Claude Code (spark-recon skill) — headless daily run from cloud (remote exec environment; Arena Firestore REST ACCESSIBLE today; GitHub API blocked (non-scoped repos); Forum EGRESS_BLOCKED day 63)
+**Status:** RECON — no changes made to the Spark system
+
+### ⚠ Overall: ACTION NEEDED
+
+**Main signal: SVD nightly-20261211 NEW** — `prebuilt-vllm-current` (vLLM 0.35.0rc1.dev845, +596 commits vs nightly-20261204 dev249) and `prebuilt-flashinfer-current` (FlashInfer **0.7.8**, upgraded from 0.7.7) both published 2026-12-11 ~14:50Z. This breaks the 7-day CI gap and is the eval target that Entry 279 Rec#1 specified: "Await new SVD build; then run FP8+MTP sweep (0,1,2,3) on c1/c4/c8/c16." FI 0.7.8 builds confirmed for sm103a, sm120a, sm121a — may include MSA backend improvements from v0.35.0 (SM120/SM121 MSA backend for FlashInfer noted in v0.35.0 release notes). Arena sub1779297106805 DIRECTLY CONFIRMED UNCHANGED today (Firestore REST; updateTime 2026-11-19 — 34-week FP8 streak). No new Qwen4-27B weights. Forum EGRESS_BLOCKED day 63; in-window t/391711 found; ceiling t/391749 unchanged.
+
+| Check | Source | Result |
+|-------|--------|--------|
+| 1 Arena | Firestore REST (ACCESSIBLE today) | sub1779297106805 (Stojanovic FP8/DFlash) DIRECTLY CONFIRMED: updateTime **2026-11-19T18:22:37Z UNCHANGED**, recipeCopyCount **235 UNCHANGED**, tg128@d0 c1 = **80.27 tok/s UNCHANGED**. No new FP8 Qwen3.6 entries found above baseline. 10% trigger (>88.30) **NOT FIRED**. **34-week FP8 streak.** |
+| 2 vLLM | WebFetch (GitHub API blocked) | **v0.35.0 carry-forward** (released 2026-12-08, day 4; no v0.35.1). Key SM121-relevant content in v0.35.0: "FlashInfer MSA backend support for SM90 and SM120/SM121" and "SM120/SM12x small-M GEMMs for Inkling 2." DeepGEMM runtime JIT warmup in release notes (suggests issue #41063 progress). Gemma4 "device-side normalization for Gemma 4 Unified" suggests Gemma4 PRs progressed. No GB10-specific throughput improvements. No arch-guard mentions. |
+| 3 SVD | WebFetch (GitHub releases API) | ⚠ **NEW BUILD: nightly-20261211** — `prebuilt-vllm-current` published **2026-12-11T14:53Z** with vLLM **0.35.0rc1.dev845**; `prebuilt-flashinfer-current` published **2026-12-11T14:49Z** with FlashInfer **0.7.8** (upgraded from 0.7.7). Both +7 days vs nightly-20261204 (dev249 + FI 0.7.7). FI 0.7.8 wheels include sm103a, sm120a, sm121a builds. This is the eval target for the Qwen4 FP8+MTP sweep pending since Entry 262. No DFlash2-specific recipe changes visible. |
+| 4 Qwen | WebSearch | **No new official Qwen models.** Qwen4-27B still NO open weights (Transformers code with `Qwen/Qwen4-27B` checkpoint stub exists; no downloadable weights). Qwen4-35B-A3B/FP8 carry-forward (released Dec 3–4). "More Qwen4 models on the way" — no date. No Qwen3.7 open release (architecture-generation had no open weights). |
+| 5 Forum | EGRESS_BLOCKED day 63 (forums.developer.nvidia.com ENOTFOUND) + WebSearch | 719.json and 721.json unreachable. **WebSearch found in-window thread t/391711** "It's December 2026. What's your Spark cluster running?" (ID 391711, between prior ceiling 391684 and current ceiling 391749; no specific new performance claims found in search snippet). Thread ID correction from Entry 279: Stojanovic Qwen4 thread confirmed at **t/391368** (Entry 279 documented as t/391329 — minor discrepancy; content unchanged). **Ceiling t/391749 UNCHANGED** — no new threads found above it. No new driver/firmware/SM121 alerts. |
+
+### Cross-Correlated Findings
+
+1. **Checks 2+3 — v0.35.0 SM120/SM121 MSA backend + SVD nightly-20261211 builds on v0.35.0rc1.dev845.** v0.35.0 adds "FlashInfer MSA backend support for SM90 and SM120/SM121." SVD nightly-20261211 is at dev845 (post-v0.35.0 feature window) with FI 0.7.8. The MSA backend for SM121 may now be active on the new SVD image — this is an additional reason to run the standard eval harness (throughput delta from MSA would be separate from Qwen4 model improvements).
+
+2. **Checks 3+4 — SVD nightly-20261211 unblocks Qwen4 FP8+MTP eval.** The new SVD nightly is exactly the eval target that Entries 262–279 have been waiting for. Qwen4-35B-A3B-FP8 is already cached. Best config candidate from community: Stojanovic (t/391368) NVFP4/FP8 hybrid MTP at 100.2 tok/s c1, 284.2 tok/s c10 — gate: c8 ≥ 427.7 (fails c10 proxy). Gate sweep needed.
+
+### Triggered Alerts
+
+| Trigger | Result |
+|---------|--------|
+| `arena \| fp8 Qwen3.6 single-node > 88.30 (10% jump)` | NOT FIRED — 80.27 DIRECTLY CONFIRMED UNCHANGED (Firestore REST; updateTime Nov 19; 34-week streak) |
+| `vllm_release \| SM121/SM120/Blackwell/GB10/sm_12/arch-guard` | CARRY-FORWARD PARTIAL — v0.35.0 SM12x content (MSA backend + small-M GEMMs, model-specific; not general GB10 throughput) |
+| `svd \| new prebuilt vllm version` | ⚠ **FIRED** — nightly-20261211 (vLLM dev845 + FI 0.7.8) is new vs nightly-20261204 (dev249 + FI 0.7.7) |
+| `huggingface \| Qwen4 (35B OR 27B) weights` | NOT FIRED — Qwen4-27B still no weights; Qwen4-35B already fired Entry 261 |
+| `forum \| new Qwen4/perf result above prod` | NOT FIRED — no new config clears production gate; ceiling t/391749 unchanged |
+
+### Recommendations
+
+1. **[HIGH — EVAL TARGET NOW AVAILABLE] Run Qwen4 FP8+MTP sweep on nightly-20261211.** SVD nightly-20261211 (dev845 + FI 0.7.8) is the eval target that's been pending since Entry 262 (Dec 5). Pull the new image and run the standard harness: MTP sweep (0,1,2,3) on c1/c4/c8/c16 with Qwen4-35B-A3B-FP8 and greedy-exact sampling. Gate: c1 ≥ 66.9 AND c8 ≥ 427.7. Best community reference: Stojanovic NVFP4/FP8 hybrid MTP (t/391368) at 100.2 tok/s c1 (passes c1 gate), 284.2 tok/s c10 (fails c8 proxy). The 77 tok/s c1 FP8+MTP result (t/391204, carry-forward Entry 263) is the other candidate — test both.
+2. **[MEDIUM] Spot-check MSA backend activation on nightly-20261211.** v0.35.0 adds FlashInfer MSA backend for SM121. If this activates on the new SVD image for the production Qwen3.6-FP8 config, it may change throughput. Check startup logs for backend selection after pulling the new image.
+3. **[CARRY-FORWARD — ACTIVE] Continue monitoring Qwen4-27B open weights.** No date given; Transformers checkpoint stub exists; "more models coming."
+4. **[CARRY-FORWARD]** OTA2610, kernel 7.0.x, driver 580.173.02, thermal t/390958, PR #39138, PR #40099, PR #52708 — all unchanged.
+
+### Baseline tracking updates applied this run
+
+| Field | Previous | Updated |
+|-------|----------|---------|
+| `Last recon` | 2026-12-11 (Entry 279 — WORTH WATCHING) | **2026-12-12 (Entry 280 — ACTION NEEDED)** |
+| `svd_last_checked_date` | nightly-20261204 carry-forward day 7 (Entry 279) | **nightly-20261211 NEW** (vLLM 0.35.0rc1.dev845 + FlashInfer 0.7.8; published 2026-12-11T14:53Z; breaks 7-day CI gap; +596 commits vs dev249) |
+| `forum_last_checked_date` | 2026-12-11 EGRESS_BLOCKED day 62, ceiling t/391749 | 2026-12-12 EGRESS_BLOCKED day 63; **in-window t/391711** found (community Dec discussion); ceiling **t/391749 UNCHANGED** |
+| `arena_top_fp8_qwen35_tok_s` | 80.27 DIRECTLY CONFIRMED Dec 11 (Entry 279) | **80.27 DIRECTLY CONFIRMED Dec 12** (Firestore REST today; updateTime 2026-11-19T18:22:37Z UNCHANGED; recipeCopyCount 235 UNCHANGED — 34-week FP8 streak) |
+| Stojanovic thread ID | t/391329 (Entry 279 — typo) | **Corrected to t/391368** (confirmed via WebSearch URL) |
+
+_No changes were made to the running Spark system. This entry is report-and-recommend only._
